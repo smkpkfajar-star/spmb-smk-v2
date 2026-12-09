@@ -133,3 +133,10 @@ test("template kop surat ada dan cocok dengan yang dipakai bukti-pdf.js", async 
   assert.ok(existsSync(berkas), `template tidak ada: assets/template/${nama}`);
   assert.equal(baca(berkas).subarray(0, 5).toString(), "%PDF-");
 });
+
+test("nama Kepala Sekolah & Ketua SPMB sudah tercetak", () => {
+  const t = buildPdfContent(data, "x").ttd;
+  assert.equal(t[2].nama, "Asnan Wiharno, S.Pd, M.Pd.");
+  assert.equal(t[3].nama, "Ana Aprilia, S.Pd, M.Pd.");
+  assert.equal(buildPdfContent(data, "x", { kiosk: true }).ttd[2].nama, "Asnan Wiharno, S.Pd, M.Pd.");
+});

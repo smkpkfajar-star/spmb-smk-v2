@@ -48,6 +48,10 @@
     TSM: "Teknik Sepeda Motor (TSM)",
   };
 
+  // Pejabat penanda tangan: ganti di sini bila berganti
+  const KEPALA_SEKOLAH = "Asnan Wiharno, S.Pd, M.Pd.";
+  const KETUA_SPMB = "Ana Aprilia, S.Pd, M.Pd.";
+
   // Isi bukti pendaftaran (tanpa jsPDF, agar bisa dites)
   function buildPdfContent(data, siswaUrl, opsi) {
     const v = (x) => (x === undefined || x === null || String(x).trim() === "" ? "-" : String(x));
@@ -102,9 +106,9 @@
       ttd: [
         { peran: "Calon Siswa", nama: isiNama(data.namaLengkap) },
         { peran: "Orang Tua/Wali", nama: isiNama(data.namaOrtu) },
-        { peran: "Kepala Sekolah", nama: "" },
+        { peran: "Kepala Sekolah", nama: KEPALA_SEKOLAH },
         // Mode Teras (loket sekolah): pengawas yang menjaga loket; daftar lewat HP: Ketua SPMB
-        opsi && opsi.kiosk ? { peran: "Pengawas Loket", nama: isiNama(opsi.petugas) } : { peran: "Ketua SPMB", nama: "" },
+        opsi && opsi.kiosk ? { peran: "Pengawas Loket", nama: isiNama(opsi.petugas) } : { peran: "Ketua SPMB", nama: KETUA_SPMB },
       ],
     };
   }
@@ -269,8 +273,13 @@
       doc.setLineWidth(0.3);
       doc.line(x - LEBAR_GARIS / 2, y + J.garis, x + LEBAR_GARIS / 2, y + J.garis);
       if (t.nama) {
-        const nama = doc.splitTextToSize(t.nama, LEBAR_GARIS);
+        // Nama bergelar lebih panjang dari garis: kecilkan huruf (maks. selebar kolom) sebelum dipotong
+        const MUAT = kolom - 2;
+        const lebar = doc.getTextWidth(t.nama);
+        if (lebar > MUAT) doc.setFontSize(Math.max(8, (10 * MUAT) / lebar - 0.2)); // 0,2 pt cadangan pembulatan
+        const nama = doc.splitTextToSize(t.nama, MUAT);
         doc.text(nama[0] + (nama.length > 1 ? "…" : ""), x, y + J.nama, { align: "center" });
+        doc.setFontSize(10);
       } else {
         doc.setTextColor(...MUTED);
         doc.setFontSize(8.5);
