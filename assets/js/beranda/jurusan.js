@@ -92,6 +92,7 @@
   function renderDetail(j) {
     const panel = document.getElementById("jurusanDetail");
     if (!panel) return;
+    panel.dataset.id = j.id;
     panel.classList.remove("jurusan-in");
     void panel.offsetWidth; // mulai ulang animasi masuk
     panel.innerHTML = `
@@ -118,6 +119,22 @@
         <a href="https://wa.me/${root.Pengaturan ? root.Pengaturan.waNomor() : "628823212784"}?text=${encodeURIComponent(`Halo, saya ingin konsultasi dengan guru kejuruan ${j.nama} (${j.id}).`)}" target="_blank" rel="noopener" class="btn inline-flex h-12 items-center justify-center rounded-full px-7 text-base font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))]">Tanya guru ${j.id}</a>
       </div>`;
     panel.classList.add("jurusan-in");
+  }
+
+  // Kunci tinggi panel detail ke jurusan terpanjang agar bagian ini tidak berubah tinggi saat ganti jurusan
+  function kunciTinggi() {
+    const panel = document.getElementById("jurusanDetail");
+    if (!panel) return;
+    const aktif = panel.dataset.id;
+    panel.style.minHeight = "";
+    let maks = 0;
+    JURUSAN.forEach((j) => {
+      renderDetail(j);
+      maks = Math.max(maks, panel.offsetHeight);
+    });
+    panel.style.minHeight = maks + "px";
+    const j = findJurusan(aktif) || findJurusan("RPL");
+    if (j) renderDetail(j);
   }
 
   function select(id, { type = true } = {}) {
@@ -154,7 +171,20 @@
         select(next.dataset.jurusan);
       });
     });
+    kunciTinggi();
     select("RPL", { type: false });
+    let lebar = window.innerWidth;
+    let t;
+    window.addEventListener("resize", () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (window.innerWidth !== lebar) {
+          lebar = window.innerWidth;
+          kunciTinggi();
+        }
+      }, 150);
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(kunciTinggi);
     // Ketik perintah pertama saat bagian jurusan mulai terlihat
     const section = document.getElementById("jurusan");
     if (section && "IntersectionObserver" in root) {

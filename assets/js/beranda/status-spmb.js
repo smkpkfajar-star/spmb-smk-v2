@@ -169,6 +169,8 @@
     try {
       ringkas = root.Pengaturan.ringkasKuota(await root.Pengaturan.ambilKuota());
     } catch (_) {}
+    const skel = document.getElementById("kuotaSkel");
+    const tinggiSkel = skel ? skel.offsetHeight : 0;
     hapusKerangkaKuota();
     if (!ringkas.length) return; // belum ada kuota (atau gagal dimuat) → panel tetap tersembunyi
     pasangGayaKuota();
@@ -182,6 +184,7 @@
       $desak.textContent = `🔥 ${desak}`;
       $desak.classList.remove("hidden");
     }
+    if (tinggiSkel) panel.style.minHeight = tinggiSkel + "px"; // tidak lebih pendek dari kerangka: tanpa lompatan
     panel.classList.remove("hidden");
     // Batang tumbuh saat panel terlihat di layar
     const mulaiSemua = () => baris.forEach((b, i) => setTimeout(b.mulai, tanpaGerak() ? 0 : i * 130));

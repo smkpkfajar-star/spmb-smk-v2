@@ -40,21 +40,23 @@
     const input = document.getElementById("minatInput");
     const hasil = document.getElementById("minatHasil");
     if (!form || !input || !hasil) return;
+    const TEKS_AWAL = hasil.textContent;
     const NAMA = { DKV: "Desain Komunikasi Visual", RPL: "Rekayasa Perangkat Lunak", TITL: "Teknik Instalasi Tenaga Listrik", TKR: "Teknik Kendaraan Ringan", TSM: "Teknik Sepeda Motor" };
     function cari(teks) {
       const r = cariJurusan(teks);
       if (!String(teks).trim()) {
-        hasil.className = "hidden";
+        hasil.className = "rounded-lg border border-dashed border-hairline px-4 py-2.5 text-[14.5px] text-ink-500";
+        hasil.textContent = TEKS_AWAL;
         return;
       }
       if (!r.length) {
-        hasil.className = "mt-3 rounded-lg border border-hairline bg-warn-50 px-4 py-2.5 text-[14.5px] text-warn-700";
+        hasil.className = "rounded-lg border border-hairline bg-warn-50 px-4 py-2.5 text-[14.5px] text-warn-700";
         hasil.textContent = "Belum ketemu. Coba kata lain seperti desain, coding, listrik, mobil, atau motor.";
         return;
       }
       const tab = document.querySelector(`[data-jurusan="${r[0]}"]`);
       if (tab) tab.click();
-      hasil.className = "mt-3 rounded-lg border border-hairline bg-ok-50 px-4 py-2.5 text-[14.5px] text-ok-700";
+      hasil.className = "rounded-lg border border-hairline bg-ok-50 px-4 py-2.5 text-[14.5px] text-ok-700";
       hasil.textContent = `Cocok untukmu: ${NAMA[r[0]]} (${r[0]})` + (r.length > 1 ? `. Lihat juga: ${r.slice(1).join(", ")}.` : ".");
     }
     form.addEventListener("submit", (e) => {
@@ -104,7 +106,8 @@
         t.tabIndex = n === ke ? 0 : -1;
       });
       panel.forEach((p, n) => {
-        p.classList.toggle("hidden", n !== ke);
+        p.classList.toggle("invisible", n !== ke);
+        p.setAttribute("aria-hidden", String(n !== ke));
         p.classList.remove("panel-masuk");
         if (n === ke && mulaiAnim) {
           void p.offsetWidth;
