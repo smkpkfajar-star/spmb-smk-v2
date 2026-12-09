@@ -116,23 +116,18 @@
       <!-- ======================= KUOTA (baris tersendiri) ======================= -->
       <section class="rule">
         <!-- Kerangka berkilau selagi data kuota dimuat; dibuang status-spmb.js begitu data tiba (atau kosong) -->
-        <div id="kuotaSkel" class="relative overflow-hidden bg-[linear-gradient(135deg,#0B3B2A_0%,#16523A_50%,#0F6B63_100%)] px-4 py-10 sm:px-10 sm:py-12" aria-hidden="true">
-          <div class="skeleton-gelap h-6 w-56"></div>
+        <div id="kuotaSkel" class="hero-bg px-4 py-10 sm:px-10 sm:py-12" aria-hidden="true"><span class="cahaya" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <div class="skeleton h-6 w-56"></div>
           <ul class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li><li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li><li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li><li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li><li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li>
+            <li class="rounded-2xl bg-white p-4 ring-1 ring-hairline"><span class="skeleton block h-5 w-12"></span><span class="skeleton mt-4 block h-12 w-full"></span><span class="skeleton mt-4 block h-5 w-24"></span></li><li class="rounded-2xl bg-white p-4 ring-1 ring-hairline"><span class="skeleton block h-5 w-12"></span><span class="skeleton mt-4 block h-12 w-full"></span><span class="skeleton mt-4 block h-5 w-24"></span></li><li class="rounded-2xl bg-white p-4 ring-1 ring-hairline"><span class="skeleton block h-5 w-12"></span><span class="skeleton mt-4 block h-12 w-full"></span><span class="skeleton mt-4 block h-5 w-24"></span></li><li class="rounded-2xl bg-white p-4 ring-1 ring-hairline"><span class="skeleton block h-5 w-12"></span><span class="skeleton mt-4 block h-12 w-full"></span><span class="skeleton mt-4 block h-5 w-24"></span></li><li class="rounded-2xl bg-white p-4 ring-1 ring-hairline"><span class="skeleton block h-5 w-12"></span><span class="skeleton mt-4 block h-12 w-full"></span><span class="skeleton mt-4 block h-5 w-24"></span></li>
           </ul>
         </div>
-        <div id="kuotaPanel" class="relative hidden overflow-hidden bg-[linear-gradient(135deg,#0B3B2A_0%,#16523A_50%,#0F6B63_100%)] px-4 py-10 text-white sm:px-10 sm:py-12" aria-labelledby="kuotaJudul">
-          <span class="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-gold-500/25 blur-3xl" aria-hidden="true"></span><span class="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-pink-500/20 blur-3xl" aria-hidden="true"></span>
-          <div class="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <div>
-              <p class="flex items-center gap-2 font-mono text-[12.5px] text-pink-200"><span class="relative flex h-2 w-2" aria-hidden="true"><span class="absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-60 motion-safe:animate-ping"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-pink-500"></span></span>kuota-2026 · langsung</p>
-              <h2 id="kuotaJudul" class="mt-1 text-[24px] font-semibold tracking-tight sm:text-[30px]">Sisa kursi tiap jurusan</h2>
-            </div>
-          </div>
-          <ul id="kuotaGrafik" class="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 [&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(odd)]:col-span-1"></ul>
-          <p id="kuotaDesak" class="kq-goyang relative mt-5 hidden rounded-lg bg-white/10 px-4 py-2.5 text-[14px] font-medium leading-snug text-gold-400" role="status"></p>
-          <a data-spmb-daftar href="daftar/index.html" class="btn kq-ajak relative mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gold-500 px-7 text-base font-semibold text-black sm:w-auto">Amankan kursimu <span aria-hidden="true">→</span></a>
+        <div id="kuotaPanel" class="hero-bg hidden px-4 py-10 sm:px-10 sm:py-12" aria-labelledby="kuotaJudul"><span class="cahaya" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <p class="flex items-center gap-2 font-mono text-[12.5px] text-pink-600"><span class="relative flex h-2 w-2" aria-hidden="true"><span class="absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-60 motion-safe:animate-ping"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-pink-500"></span></span>kuota-2026 · langsung</p>
+          <h2 id="kuotaJudul" class="display mt-1 text-[28px] sm:text-[36px]">Sisa kursi tiap jurusan</h2>
+          <ul id="kuotaGrafik" class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 [&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(odd)]:col-span-1"></ul>
+          <p id="kuotaDesak" class="kq-goyang mt-5 hidden rounded-lg border border-hairline bg-warn-50 px-4 py-2.5 text-[14px] font-medium leading-snug text-warn-700" role="status"></p>
+          <a data-spmb-daftar href="daftar/index.html" class="btn kq-ajak mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-7 text-base font-semibold text-white sm:w-auto">Amankan kursimu <span aria-hidden="true">→</span></a>
         </div>
       </section>
 

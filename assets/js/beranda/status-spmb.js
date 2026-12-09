@@ -77,7 +77,7 @@
   }
 
   // Warna khas tiap jurusan (dipakai pada cincin & aksen kartu)
-  const WARNA_JURUSAN = { DKV: "#38BDF8", RPL: "#4ADE80", TITL: "#FBBF24", TKR: "#C4B5FD", TSM: "#FB7185" };
+  const WARNA_JURUSAN = { DKV: "#0284C7", RPL: "#16A34A", TITL: "#F2B53A", TKR: "#8B5CF6", TSM: "#E11D48" };
   const TEKS_STATUS = { ok: "Masih lega", wait: "Segera habis", bad: "Penuh" };
   const SVG = "http://www.w3.org/2000/svg";
   const KELILING = 2 * Math.PI * 26;
@@ -87,20 +87,20 @@
     const sisa = k.kuota - k.terisi;
     const warna = WARNA_JURUSAN[k.jurusan] || "#FFFFFF";
     const li = document.createElement("li");
-    li.className = "relative overflow-hidden rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-white/15";
-    li.style.boxShadow = `inset 0 3px 0 ${warna}`;
+    li.className = "relative overflow-hidden rounded-2xl bg-white p-4 shadow-soft ring-1 ring-hairline transition hover:-translate-y-0.5";
+    li.style.borderTop = `4px solid ${warna}`;
     li.title = `${k.nama || k.jurusan}: ${k.terisi} dari ${k.kuota} kursi terisi`;
 
     const atas = document.createElement("div");
     atas.className = "flex items-center justify-between gap-2";
     const kode = document.createElement("span");
-    kode.className = "rounded-full px-2.5 py-0.5 font-mono text-[12.5px] font-bold text-[#0B2E22]";
+    kode.className = "rounded-full px-2.5 py-0.5 font-mono text-[12.5px] font-bold " + (k.jurusan === "TITL" ? "text-black" : "text-white");
     kode.style.backgroundColor = warna;
     kode.textContent = k.jurusan;
     atas.appendChild(kode);
     if (terlaris) {
       const hot = document.createElement("span");
-      hot.className = "text-[11.5px] font-semibold text-gold-400";
+      hot.className = "text-[11.5px] font-semibold text-warn-700";
       hot.textContent = "🔥 Paling diminati";
       atas.appendChild(hot);
     }
@@ -121,8 +121,8 @@
       c.setAttribute("fill", "none");
       c.setAttribute("stroke-width", "8");
     }
-    dasar.setAttribute("stroke", "rgba(255,255,255,.18)");
-    isi.setAttribute("stroke", k.nada === "bad" ? "#F87171" : warna);
+    dasar.setAttribute("stroke", "rgb(229 231 235)");
+    isi.setAttribute("stroke", k.nada === "bad" ? "#DC2626" : warna);
     isi.setAttribute("stroke-linecap", "round");
     isi.setAttribute("stroke-dasharray", String(KELILING));
     const target = KELILING * (1 - Math.min(100, Math.max(0, k.persen)) / 100);
@@ -133,10 +133,10 @@
     const angka = document.createElement("div");
     angka.className = "min-w-0";
     const besar = document.createElement("p");
-    besar.className = "text-[30px] font-semibold leading-none" + (k.nada === "wait" ? " text-gold-400" : k.nada === "bad" ? " text-red-300" : "");
+    besar.className = "text-[30px] font-semibold leading-none" + (k.nada === "wait" ? " text-warn-700" : k.nada === "bad" ? " text-red-600" : " text-ink-900");
     besar.textContent = sisa > 0 ? String(sisa) : "0";
     const ket = document.createElement("p");
-    ket.className = "mt-1 text-[12.5px] text-white/70";
+    ket.className = "mt-1 text-[12.5px] text-ink-600";
     ket.textContent = sisa > 0 ? "kursi tersisa" : "kursi habis";
     angka.append(besar, ket);
     tengah.append(cincin, angka);
@@ -144,10 +144,10 @@
     const bawah = document.createElement("div");
     bawah.className = "mt-3 flex items-center justify-between gap-2 text-[12px]";
     const chip = document.createElement("span");
-    chip.className = "whitespace-nowrap rounded-full px-2.5 py-0.5 font-semibold" + (k.nada === "wait" ? " kq-denyut bg-gold-500/25 text-gold-400" : k.nada === "bad" ? " bg-red-400/20 text-red-300" : " bg-white/15 text-white");
+    chip.className = "whitespace-nowrap rounded-full px-2.5 py-0.5 font-semibold" + (k.nada === "wait" ? " kq-denyut bg-warn-50 text-warn-700" : k.nada === "bad" ? " bg-red-50 text-red-700" : " bg-ok-50 text-ok-700");
     chip.textContent = sisa > 0 ? TEKS_STATUS[k.nada] || "Tersedia" : "Penuh";
     const info = document.createElement("span");
-    info.className = "hidden whitespace-nowrap text-white/60 sm:inline";
+    info.className = "hidden whitespace-nowrap text-ink-500 sm:inline";
     info.textContent = `${k.persen}% terisi`;
     bawah.append(chip, info);
 
