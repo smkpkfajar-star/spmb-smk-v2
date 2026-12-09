@@ -876,7 +876,11 @@
         };
 
         const hitung = (rows, field, value, fallback) => rows.filter((r) => (r[field] && r[field] !== "-" ? r[field] : fallback) === value).length;
-        AdminUI.modulePage({
+        let daftarVoucher = []; // sheet Kode_Voucher
+        let pembawa = []; // sheet Siswa (siswa lama), sebagai "Nama · Kelas · NIS"
+        const jenis = (r) => AdminUI.isi(r.jenisPotongan, Potongan.seri(r.kodeVoucher) ? "Voucher" : "Tidak ada");
+        const asal = (r) => (jenis(r) === "Voucher" ? `Voucher ${Potongan.seri(r.kodeVoucher) || "-"}` : jenis(r) === "Kartu bonus" ? AdminUI.isi(r.dibawaOleh, "-") : "");
+        const page = AdminUI.modulePage({
           sheet: "Keuangan_Voucher",
           lintas: lintasUntuk("keuangan"),
           divisiLain: (r) => isiDivisiLain(r, "keuangan"),
@@ -885,21 +889,21 @@
             { label: "total", value: rows.length, filter: "" },
             { label: "lunas", value: hitung(rows, "statusBiayaDaftar", "Lunas", "Belum Bayar"), tone: "ok", filter: "Lunas" },
             { label: "belum bayar", value: hitung(rows, "statusBiayaDaftar", "Belum Bayar", "Belum Bayar"), tone: "wait", filter: "Belum Bayar" },
-            { label: "voucher pending", value: hitung(rows, "statusVoucher", "Pending", "Tidak Ada"), tone: "info" },
+            { label: "voucher terpakai", value: daftarVoucher.length ? `${Potongan.jumlahTerpakai(daftarVoucher, rows)} / ${daftarVoucher.length}` : "-", tone: "info" },
           ],
           title: "Keuangan & Voucher",
-          intro: "Catat pembayaran, metode bayar, dan validasi kode voucher.",
+          intro: "Catat pembayaran dan potongan dari voucher atau kartu bonus.",
           filter: { field: "statusBiayaDaftar", label: "Status bayar", options: ["Belum Bayar", "Lunas"] },
           saring: [
             saringLengkap("keuangan"),
             { id: "siap", label: "Kesiapan (dari divisi lain)", get: kesiapan, options: ["Sudah siap diproses", "Menunggu berkas", "Menunggu tes fisik", "Tidak lulus tes", "Ditolak / mundur"] },
             { id: "siswa", label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar"), options: ["Belum Terdaftar", "Terdaftar"] },
-            { id: "voucher", label: "Voucher", get: (r) => AdminUI.isi(r.statusVoucher, "Tidak Ada"), options: ["Tidak Ada", "Pending", "Valid", "Tidak Valid"] },
+            { id: "potongan", label: "Jenis potongan", get: jenis, options: Potongan.JENIS },
             { id: "metode", label: "Metode", get: (r) => AdminUI.isi(r.metodePembayaran, "Belum diisi"), options: ["Belum diisi", "Tunai", "Transfer"] },
           ],
           columns: [
             { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "keuangan")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}</span>` },
-            { label: "Voucher", render: (r) => (r.kodeVoucher && r.kodeVoucher !== "-" ? `<b>${esc(r.kodeVoucher)}</b> ` : "") + AdminUI.badge(r.statusVoucher || "Tidak Ada") },
+            { label: "Potongan dari", wrap: true, render: (r) => (asal(r) ? `<b>${esc(asal(r))}</b>${jenis(r) === "Kartu bonus" ? `<span class="block text-[13px] text-ink-500">Kartu bonus</span>` : ""}` : `<span class="text-ink-500">-</span>`) },
             { label: "Potongan", sortKey: "potonganBiaya", render: (r) => esc(rupiah(r.potonganBiaya)) },
             { label: "Status bayar", sortKey: "statusBiayaDaftar", render: (r) => AdminUI.badge(r.statusBiayaDaftar || "Belum Bayar") },
             { label: "Dibayar", sortKey: "nominalBayar", render: (r) => esc(rupiah(r.nominalBayar)) },
@@ -912,8 +916,9 @@
             { label: "Nominal dibayar (Rp)", get: (r) => AdminUI.nilaiRupiah(r.nominalBayar), angka: true },
             { label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar") },
             { label: "Metode", get: (r) => r.metodePembayaran },
-            { label: "Kode voucher", get: (r) => r.kodeVoucher },
-            { label: "Status voucher", get: (r) => AdminUI.isi(r.statusVoucher, "Tidak Ada") },
+            { label: "Jenis potongan", get: jenis },
+            { label: "Nomor voucher", get: (r) => Potongan.seri(r.kodeVoucher) },
+            { label: "Dibawa oleh", get: (r) => r.dibawaOleh },
             { label: "Potongan (Rp)", get: (r) => r.potonganBiaya, angka: true },
             { label: "Catatan", get: (r) => r.catatanBendahara },
           ],
@@ -923,10 +928,47 @@
             { name: "nominalBayar", label: "Nominal dibayar", type: "rupiah", pastikan: true, help: "Total yang sudah dibayar sejauh ini, termasuk angsuran." },
             { name: "metodePembayaran", label: "Metode pembayaran", type: "select", options: ["-", "Tunai", "Transfer"] },
             { name: "status_siswa", sheet: "Data_Pendaftar", bawaan: "Belum Terdaftar", label: "Status siswa", type: "select", options: ["Belum Terdaftar", "Terdaftar"], peringatan: AdminUI.peringatanBelumLunas, help: "Pilih Terdaftar bila siswa sudah resmi menjadi siswa. Siswa langsung melihatnya di Cek Status dan akunnya (setelah pengumuman)." },
-            { name: "statusVoucher", label: "Status voucher", type: "select", options: ["Tidak Ada", "Pending", "Valid", "Tidak Valid"] },
+            { name: "jenisPotongan", label: "Jenis potongan", type: "select", bawaan: "Tidak ada", options: Potongan.JENIS, pastikan: true,
+              saatGanti: (v) => ({ potonganBiaya: AdminUI.ketikRupiah(v === "Tidak ada" ? 0 : Potongan.NILAI) }) },
+            { name: "kodeVoucher", label: "Nomor seri voucher", type: "text", baca: (v) => Potongan.seri(v) || v, rapikan: (v) => Potongan.seri(v) || v.trim(), pastikan: true,
+              tampil: (kini) => kini.jenisPotongan === "Voucher",
+              peringatan: (v, baris, kini) => {
+                if (kini.jenisPotongan !== "Voucher" || !v.trim() || v === "-") return null;
+                const c = Potongan.cekVoucher(v, daftarVoucher, page.rows, baris.rowIndex);
+                return { teks: c.teks, nada: c.ok ? "siap" : "salah" };
+              } },
+            { name: "dibawaOleh", label: "Dibawa oleh", type: "text", saran: () => pembawa, pastikan: true, help: "Ketik nama atau NIS siswa lama, lalu pilih dari saran.",
+              tampil: (kini) => kini.jenisPotongan === "Kartu bonus" },
             { name: "potonganBiaya", label: "Potongan biaya (Rp)", type: "rupiah", help: "Cukup ketik angkanya, contoh 250000." },
             { name: "catatanBendahara", label: "Catatan bendahara", type: "textarea" },
           ],
+          // Nomor voucher diperiksa ulang dari data terbaru: petugas lain mungkin baru memakainya
+          beforeSave: async (changes, row, after) => {
+            const perluCek = after.jenisPotongan === "Voucher" && ("jenisPotongan" in changes || "kodeVoucher" in changes);
+            const rows = perluCek ? await Sheetson.getRows("Keuangan_Voucher", { fresh: true }) : page.rows;
+            return Potongan.susunPerubahan(changes, after, { daftar: daftarVoucher, rows, pembawa, rowIndex: row.rowIndex });
+          },
+        });
+
+        app.insertAdjacentHTML("afterbegin", '<div class="mb-4 flex justify-end"><button type="button" data-daftar-voucher class="rounded-full px-4 py-2 text-[14.5px] font-medium shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Daftar voucher</button></div>');
+        app.querySelector("[data-daftar-voucher]").addEventListener("click", () => {
+          const pakai = new Map(page.rows.filter((r) => Potongan.seri(r.kodeVoucher)).map((r) => [Potongan.seri(r.kodeVoucher), r]));
+          const baris = daftarVoucher.map((d) => Potongan.seri(d.nomor)).filter(Boolean).map((n) => {
+            const r = pakai.get(n);
+            return `<li class="flex items-center justify-between gap-3 py-2"><span class="font-mono">${n}</span><span class="text-right">${r ? `${AdminUI.badge("Sudah dipakai")}<span class="block text-[13px] text-ink-500">${esc(r.namaLengkap || "-")} · ${esc(r.noPendaftaran || "")}</span>` : `<span class="text-[14px] text-ink-500">Tersedia</span>`}</span></li>`;
+          });
+          AdminUI.openInfo({
+            title: "Daftar voucher",
+            subtitle: daftarVoucher.length ? `${Potongan.jumlahTerpakai(daftarVoucher, page.rows)} dipakai dari ${daftarVoucher.length}` : "Sheet Kode_Voucher belum terbaca",
+            html: `<ul class="max-h-[60vh] divide-y divide-hairline overflow-y-auto">${baris.join("")}</ul>`,
+          });
+        });
+
+        const muat = (sheet) => Sheetson.getRows(sheet, { fresh: true }).catch(() => (AdminUI.toast(`Sheet ${sheet} belum bisa dibaca.`, "error"), []));
+        Promise.all([muat("Kode_Voucher"), muat("Siswa")]).then(([v, s]) => {
+          daftarVoucher = v;
+          pembawa = s.map(Potongan.labelSiswa).filter(Boolean);
+          page.segarkanAngka();
         });
 
       },

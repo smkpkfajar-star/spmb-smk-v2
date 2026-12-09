@@ -809,6 +809,15 @@
         });
       }
       div.appendChild(input);
+      if (f.saran) {
+        const dl = document.createElement("datalist");
+        dl.id = `${id}-saran`;
+        f.saran().forEach((o) => dl.appendChild(Object.assign(document.createElement("option"), { value: o })));
+        input.setAttribute("list", dl.id);
+        input.autocomplete = "off";
+        div.appendChild(dl);
+      }
+      if (f.rapikan) input.addEventListener("change", () => (input.value = f.rapikan(input.value)));
       if (f.help) {
         const p = document.createElement("p");
         p.className = "mt-1 text-[13px] text-ink-500";
@@ -826,7 +835,21 @@
       wrap.appendChild(div);
       inputs[f.name] = input;
     });
-    const NADA_PERINGATAN = { akhir: "bg-amber-50 text-amber-900", siap: "bg-emerald-50 text-emerald-900" };
+    // f.tampil(kini) → isian hanya muncul bila perlu; f.saatGanti(nilai) → { namaIsian: nilaiBaru }
+    const nilaiKini = () => Object.fromEntries(fields.map((f) => [f.name, inputs[f.name].value]));
+    const aturTampil = () => {
+      const kini = nilaiKini();
+      fields.forEach((f) => f.tampil && inputs[f.name].parentElement.classList.toggle("hidden", !f.tampil(kini)));
+    };
+    fields.forEach((f) => {
+      if (!f.saatGanti) return;
+      inputs[f.name].addEventListener("change", () => {
+        Object.entries(f.saatGanti(inputs[f.name].value)).forEach(([nama, v]) => inputs[nama] && (inputs[nama].value = v));
+      });
+    });
+    box.addEventListener("change", aturTampil);
+    aturTampil();
+    const NADA_PERINGATAN = { akhir: "bg-amber-50 text-amber-900", siap: "bg-emerald-50 text-emerald-900", salah: "bg-red-50 text-red-700" };
     const segarkanPeringatan = () => {
       const kini = Object.fromEntries(fields.map((f) => [f.name, inputs[f.name].value]));
       peringatan.forEach(({ f, info }) => {
@@ -840,6 +863,7 @@
     };
     if (peringatan.length) {
       box.addEventListener("change", segarkanPeringatan);
+      box.addEventListener("input", segarkanPeringatan);
       segarkanPeringatan();
     }
     overlay.appendChild(box);
@@ -934,7 +958,7 @@
      config: { sheet, title, intro, filter: {field, label, options},
                stats(rows) → [{label, value, tone, filter}],
                columns: [{label, render(row), sortKey?}], fields, editTitle(row),
-               beforeSave(changes, row) → changes, actions: [{label, show(row), run(row, page)}] } */
+               beforeSave(changes, row, after) → changes (boleh async; melempar = batal), actions: [{label, show(row), run(row, page)}] } */
   const PAGE_SIZES = [25, 50, 100];
   const SIZE_KEY = "spmb-admin-per-halaman";
   const savedSize = () => {
@@ -1123,7 +1147,7 @@
       <div id="list" class="mt-2"><div class="space-y-2" aria-hidden="true">${'<div class="skeleton h-12"></div>'.repeat(8)}</div></div>
       <div id="pager" class="mt-4"></div>`;
 
-    const page = { rows: [], reload: () => load(true), rerender: render };
+    const page = { rows: [], reload: () => load(true), rerender: render, segarkanAngka: () => renderStats() };
     // Bawaan: pendaftar terbaru di atas
     const state = { page: 1, size: savedSize(), sortKey: "_waktu", sortDir: "desc" };
     const $q = app.querySelector("#q");
@@ -1511,7 +1535,7 @@
       config.fields.forEach((f) => {
         const sumber = f.sheet ? barisDiri : row;
         const nilai = sumber && sumber[f.name] != null ? sumber[f.name] : "";
-        original[f.name] = f.bawaan && (nilai === "" || nilai === "-") ? f.bawaan : nilai;
+        original[f.name] = f.bawaan && (nilai === "" || nilai === "-") ? f.bawaan : f.baca ? f.baca(nilai) : nilai;
       });
       openDialog({
         title: config.editTitle(row),
@@ -1521,7 +1545,7 @@
         baris: row,
         onSave: async (after) => {
           let changes = changedFields(original, after);
-          if (config.beforeSave) changes = config.beforeSave(changes, row);
+          if (config.beforeSave) changes = await config.beforeSave(changes, row, after);
           if (!Object.keys(changes).length) {
             toast("Tidak ada perubahan.");
             return;
