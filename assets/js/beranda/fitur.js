@@ -101,7 +101,71 @@
     }
   }
 
+  /* ---------- 4. Alur pendaftaran: tab + putar otomatis (jeda/sebelumnya/berikutnya) ---------- */
+  function pasangAlur() {
+    const tabs = [...document.querySelectorAll("[data-alur-tab]")];
+    const panel = [...document.querySelectorAll("[data-alur-panel]")];
+    const dots = document.getElementById("alurDots");
+    if (!tabs.length || tabs.length !== panel.length) return;
+    let ke = 0;
+    let jeda = false;
+    let timer = null;
+    const tanpaGerak = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (dots) dots.innerHTML = tabs.map((_, i) => `<span class="h-1.5 rounded-full bg-ink-900/20 transition-all" data-dot="${i}" style="width:.375rem"></span>`).join("");
+    function pilih(i) {
+      ke = (i + tabs.length) % tabs.length;
+      tabs.forEach((t, n) => {
+        t.setAttribute("aria-selected", String(n === ke));
+        t.tabIndex = n === ke ? 0 : -1;
+      });
+      panel.forEach((p, n) => p.classList.toggle("hidden", n !== ke));
+      if (dots) dots.querySelectorAll("[data-dot]").forEach((d, n) => {
+        d.style.width = n === ke ? "1.5rem" : ".375rem";
+        d.style.backgroundColor = n === ke ? "rgb(23 23 23)" : "";
+      });
+    }
+    function mulai() {
+      clearInterval(timer);
+      if (jeda || tanpaGerak) return;
+      timer = setInterval(() => document.visibilityState === "visible" && pilih(ke + 1), 6500);
+    }
+    function aturJeda(nilai) {
+      jeda = nilai;
+      const b = document.getElementById("alurPause");
+      if (b) {
+        b.setAttribute("aria-pressed", String(nilai));
+        b.textContent = nilai ? "Putar" : "Jeda";
+      }
+      mulai();
+    }
+    tabs.forEach((t, n) =>
+      t.addEventListener("click", () => {
+        pilih(n);
+        aturJeda(true);
+      })
+    );
+    const manual = (d) => () => {
+      pilih(ke + d);
+      aturJeda(true);
+    };
+    const prev = document.getElementById("alurPrev");
+    const next = document.getElementById("alurNext");
+    const ps = document.getElementById("alurPause");
+    if (prev) prev.addEventListener("click", manual(-1));
+    if (next) next.addEventListener("click", manual(1));
+    if (ps) ps.addEventListener("click", () => aturJeda(!jeda));
+    const seksi = document.getElementById("alur");
+    if (seksi) {
+      seksi.addEventListener("mouseenter", () => clearInterval(timer));
+      seksi.addEventListener("mouseleave", mulai);
+    }
+    if (tanpaGerak && ps) ps.classList.add("hidden");
+    pilih(0);
+    mulai();
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    pasangAlur();
     pasangMinat();
     pasangMelayang();
   });

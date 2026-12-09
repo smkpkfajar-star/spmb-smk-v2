@@ -41,10 +41,11 @@ body {
 /* penanda "+" di pertemuan garis (desktop) */
 @media (min-width: 1100px) {
   .rule::before, .rule::after {
-    content: "+"; position: absolute; top: -0.78em; font: 300 22px/1 "Geist", sans-serif; color: rgb(var(--ink-300));
+    content: "+"; position: absolute; top: 0; z-index: 1; display: block; width: 16px; text-align: center;
+    font: 300 20px/16px "Geist", sans-serif; color: rgb(var(--ink-300)); background: rgb(var(--cream)); pointer-events: none;
   }
-  .rule::before { left: -0.33em; }
-  .rule::after { right: -0.33em; }
+  .rule::before { left: -0.5px; top: -0.5px; transform: translate(-50%, -50%); }
+  .rule::after { right: -0.5px; top: -0.5px; transform: translate(50%, -50%); }
 }
 
 /* Latar hero: titik-titik + cahaya hijau/emas/biru/pink yang melayang pelan.
