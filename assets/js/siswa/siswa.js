@@ -127,7 +127,15 @@
       .trim();
   }
 
-  root.Siswa = { statusBerkasTampil, rincianProses, appendLine, findMyRow, nisnFromEmail, nadaStatus, langkahSiswa, STATUS_MUNDUR, bisaMundur, catatanMundur, catatanUntukSiswa };
+  // Sidik jari data akun: berubah bila ada yang berubah di sheet (dipakai pembaruan otomatis)
+  const tandaPerubahan = (row, uang, fisik, statusSiswa) => JSON.stringify([row || null, uang || null, fisik || null, statusSiswa || ""]);
+  // Pesan WhatsApp untuk mengajukan pengunduran diri (siswa tidak bisa mundur langsung di akun)
+  function pesanMundur({ nisn, nama, no, alasan }) {
+    const a = String(alasan == null ? "" : alasan).replace(/\s+/g, " ").trim().slice(0, 200);
+    return `Halo panitia SPMB, saya ingin mengundurkan diri dari pendaftaran.\n\nNama: ${nama}\nNo. Pendaftaran: ${no}\nNISN: ${nisn}${a ? `\nAlasan: ${a}` : ""}\n\nMohon diproses. Terima kasih.`;
+  }
+
+  root.Siswa = { tandaPerubahan, pesanMundur, statusBerkasTampil, rincianProses, appendLine, findMyRow, nisnFromEmail, nadaStatus, langkahSiswa, STATUS_MUNDUR, bisaMundur, catatanMundur, catatanUntukSiswa };
   if (typeof document === "undefined") return;
 
   /* ---------- halaman ---------- */
@@ -203,25 +211,33 @@
     el.className = `mt-3 rounded-md p-3 text-[14.5px] font-medium ${good ? "bg-ok-50 text-ok-700" : "bg-red-50 text-red-700"}`;
   }
 
-  async function loadHome(user) {
+  let tandaTerakhir = "";
+  let metodeTertunda = 0;
+  async function loadHome(user, senyap) {
+    // Pembaruan otomatis tidak boleh mengganggu siswa yang sedang mengunggah
+    if (senyap && (metodeTertunda || document.querySelector("#bayarBox button[disabled], #uploadBox button[disabled]"))) return;
+    if (!senyap) tandaTerakhir = "";
     show("homeView");
     const nisn = nisnFromEmail(user.email);
     $("homeNisn").textContent = nisn;
-    $("homeNama").textContent = "Halo";
-    $("homeMeta").textContent = "";
-    $("homeBody").innerHTML = `<div class="border border-hairline bg-white p-5 sm:p-6" aria-hidden="true"><div class="skeleton h-4 w-40"></div><div class="mt-5 grid grid-cols-4 gap-3"><div class="skeleton h-14"></div><div class="skeleton h-14"></div><div class="skeleton h-14"></div><div class="skeleton h-14"></div></div></div><span class="sr-only">Memuat data</span>`;
+    if (!senyap) {
+      $("homeNama").textContent = "Halo";
+      $("homeMeta").textContent = "";
+    }
+    if (!senyap) $("homeBody").innerHTML = `<div class="border border-hairline bg-white p-5 sm:p-6" aria-hidden="true"><div class="skeleton h-4 w-40"></div><div class="mt-5 grid grid-cols-4 gap-3"><div class="skeleton h-14"></div><div class="skeleton h-14"></div><div class="skeleton h-14"></div><div class="skeleton h-14"></div></div></div><span class="sr-only">Memuat data</span>`;
     let row = null;
     let statusSiswaSheet = "";
     let diriRow = null;
     try {
-      row = findMyRow(await root.Sheetson.getRows(SHEET), nisn);
+      row = findMyRow(await root.Sheetson.getRows(SHEET, senyap ? { fresh: true } : undefined), nisn);
       // Status "siswa resmi" ada di Data_Pendaftar (diisi bagian keuangan); gagal baca tidak menghalangi halaman
       try {
-        const diri = findMyRow(await root.Sheetson.getRows("Data_Pendaftar"), nisn);
+        const diri = findMyRow(await root.Sheetson.getRows("Data_Pendaftar", senyap ? { fresh: true } : undefined), nisn);
         diriRow = diri;
         statusSiswaSheet = diri ? diri.status_siswa || diri.statusSiswa || "" : ""; // kolom Status_Siswa terbaca sebagai status_siswa
       } catch (_) {}
     } catch (e) {
+      if (senyap) return; // jaringan putus sesaat: coba lagi di putaran berikutnya
       $("homeBody").innerHTML = `<p class="bg-red-50 p-4 text-[15px] font-medium text-red-700">${esc(e.message)}. Periksa internet lalu muat ulang.</p>`;
       return;
     }
@@ -234,18 +250,29 @@
     const sudahMundur = /^Mengundurkan Diri$/i.test(String(row.statusPendaftaran || "").trim());
     $("uploadBox").classList.toggle("hidden", sudahMundur);
     $("undurBox").classList.toggle("hidden", !bisaMundur(row.statusPendaftaran));
-    resetFormMundur();
+    $("undurWa").href = root.Pengaturan
+      ? root.Pengaturan.waTautan(pesanMundur({ nisn, nama: String(row.namaLengkap || "-").trim(), no: row.noPendaftaran || "-" }))
+      : "https://wa.me/628823212784";
+    $("bantuanBtn").href = root.Pengaturan
+      ? root.Pengaturan.waTautan(`Halo panitia SPMB, saya butuh bantuan untuk akun pendaftaran.\n\nNama: ${String(row.namaLengkap || "-").trim()}\nNo. Pendaftaran: ${row.noPendaftaran || "-"}\nNISN: ${nisn}\n\nPertanyaan saya: `)
+      : "https://wa.me/628823212784";
     // Sebelum hasil diumumkan panitia, Diterima/Ditolak tampil sebagai "Diverifikasi" (menunggu pengumuman)
     const pengaturan = root.Pengaturan ? await root.Pengaturan.ambil() : null;
     // Pembayaran & tes fisik (sheet divisi lain) dicari lewat nomor pendaftaran; gagal baca tidak menghalangi halaman
     const cariNomor = async (sheet) => {
       try {
-        return (await root.Sheetson.getRows(sheet)).find((r) => String(r.noPendaftaran || "").trim() === String(row.noPendaftaran || "").trim()) || null;
+        return (await root.Sheetson.getRows(sheet, senyap ? { fresh: true } : undefined)).find((r) => String(r.noPendaftaran || "").trim() === String(row.noPendaftaran || "").trim()) || null;
       } catch (_) {
         return null;
       }
     };
     const [uangRow, fisikRow] = await Promise.all([cariNomor("Keuangan_Voucher"), cariNomor("Tes_Fisik_Seragam")]);
+    const tanda = tandaPerubahan(row, uangRow, fisikRow, statusSiswaSheet);
+    $("homeUpdate").textContent = `Diperbarui otomatis · ${new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(":", ".")} WIB`;
+    if (senyap && tanda === tandaTerakhir) return;
+    // Data berubah saat siswa sedang mengunggah: tunda ke putaran berikutnya
+    if (senyap && (metodeTertunda || document.querySelector("#bayarBox button[disabled], #uploadBox button[disabled]"))) return;
+    tandaTerakhir = tanda;
     const rincian = rincianProses(uangRow, fisikRow, pengaturan ? pengaturan.hasilDiumumkan : undefined);
     const dilihat = { ...(root.Pengaturan ? { ...row, statusPendaftaran: root.Pengaturan.statusTampil(row.statusPendaftaran) } : row), statusBerkas: statusBerkasTampil(row) };
     const catatan = row.catatanAdmin && row.catatanAdmin !== "-" && !/^Berkas gagal diunggah otomatis/.test(row.catatanAdmin) ? catatanUntukSiswa(row.catatanAdmin) : "";
@@ -281,41 +308,6 @@
     isiDaftarBerkas(row, user);
     if (uangRow && root.Pembayaran) uangRow._dibuka = root.Pembayaran.transferDibuka(row.statusPendaftaran);
     isiBayar(uangRow, user, sudahMundur);
-  }
-
-  // Tutup & kosongkan formulir pengunduran diri
-  function resetFormMundur() {
-    $("undurForm").classList.add("hidden");
-    $("undurBuka").classList.remove("hidden");
-    $("undurAlasan").value = "";
-    $("undurSetuju").checked = false;
-    $("undurMsg").className = "hidden";
-  }
-
-  async function undurDiri(user) {
-    const info = $("undurMsg");
-    if (!$("undurSetuju").checked) return msg(info, "Centang pernyataan di atas dulu untuk melanjutkan.", false);
-    const btn = $("undurKirim");
-    btn.disabled = true;
-    btn.textContent = "Memproses…";
-    try {
-      // Pakai data TERBARU: status mungkin baru saja diubah panitia
-      const segar = findMyRow(await root.Sheetson.getRows(SHEET, { fresh: true }), nisnFromEmail(user.email));
-      if (!segar) throw new Error("Data pendaftaranmu belum terbaca. Coba lagi beberapa menit lagi.");
-      if (!bisaMundur(segar.statusPendaftaran)) throw new Error("Status pendaftaranmu sudah berubah. Muat ulang halaman, atau hubungi panitia.");
-      const waktu = new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
-      const ubah = {
-        statusPendaftaran: STATUS_MUNDUR,
-        catatanAdmin: appendLine(segar.catatanAdmin, catatanMundur($("undurAlasan").value, waktu)),
-      };
-      await root.Sheetson.patchRow(SHEET, segar.rowIndex, ubah);
-      Object.assign(segar, ubah); // salinan sementara Sheetson ikut terbarui
-      await loadHome(user);
-    } catch (e) {
-      msg(info, e.message || "Gagal memproses. Coba lagi.", false);
-    }
-    btn.disabled = false;
-    btn.textContent = "Ya, saya mengundurkan diri";
   }
 
   /* ---------- pembayaran: tunai / transfer + bukti transfer ---------- */
@@ -405,13 +397,15 @@
     uang.metodePembayaran = metode;
     info.className = "hidden";
     isiBayar(uang, user, false);
+    metodeTertunda++;
     antrianMetode = antrianMetode
       .then(() => root.Sheetson.patchRow("Keuangan_Voucher", uang.rowIndex, { metodePembayaran: metode }))
       .catch((e) => {
         uang.metodePembayaran = lama;
         isiBayar(uang, user, false);
         msg(info, (e && e.message) || "Gagal menyimpan pilihan. Coba lagi.", false);
-      });
+      })
+      .finally(() => metodeTertunda--);
   }
 
   async function unggahBukti(user, uang, file, tombol) {
@@ -550,16 +544,6 @@
       $("password").value = "";
       loadHome(user);
     });
-    $("undurBuka").addEventListener("click", () => {
-      $("undurForm").classList.remove("hidden");
-      $("undurBuka").classList.add("hidden");
-      $("undurAlasan").focus();
-    });
-    $("undurBatal").addEventListener("click", resetFormMundur);
-    $("undurForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (user) undurDiri(user);
-    });
     $("reloadBtn").addEventListener("click", () => user && loadHome(user));
     // Unduh ulang bukti pendaftaran — dibuat dari data terbaru di sheet
     $("buktiBtn").addEventListener("click", async () => {
@@ -590,7 +574,6 @@
       user = null;
       $("uploadMsg").className = "hidden";
       $("buktiMsg").className = "hidden";
-      resetFormMundur();
       $("nisn").value = "";
       show("loginView");
       $("logoutInfo").classList.remove("hidden");
@@ -606,6 +589,10 @@
       sesi = (await db().auth.getSession()).data.session;
     } catch (_) {}
     user = sesi && sesi.user;
+    // Pembaruan otomatis: cek tiap 45 detik saat halaman terlihat, dan langsung saat tab dibuka lagi
+    const segarkan = () => user && document.visibilityState === "visible" && loadHome(user, true);
+    setInterval(segarkan, 45000);
+    document.addEventListener("visibilitychange", segarkan);
     if (user) loadHome(user);
     else {
       show("loginView");

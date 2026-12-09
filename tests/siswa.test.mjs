@@ -151,3 +151,25 @@ test("kurangBerkas: daftar nama berkas wajib yang belum ada", () => {
   assert.deepEqual([...kurangBerkas({})], ["Ijazah/SKL", "Kartu Keluarga", "Akte Kelahiran", "Hasil TKA", "Pas Foto 3x4"]);
   assert.deepEqual([...kurangBerkas({ urlSkl: u("s"), urlKk: u("k"), urlAkte: u("a"), urlTka: u("t"), urlPasFoto: u("p") })], []);
 });
+
+test("tandaPerubahan: sama bila data sama, beda bila status/berkas/bayar berubah", () => {
+  const { tandaPerubahan } = ctx.window.Siswa;
+  const a = { statusPendaftaran: "Pending", urlKk: "-" };
+  assert.equal(tandaPerubahan(a, null, null), tandaPerubahan({ ...a }, null, null));
+  assert.notEqual(tandaPerubahan(a, null, null), tandaPerubahan({ ...a, statusPendaftaran: "Diverifikasi" }, null, null));
+  assert.notEqual(tandaPerubahan(a, null, null), tandaPerubahan({ ...a, urlKk: "https://x/y.pdf" }, null, null));
+  assert.notEqual(tandaPerubahan(a, null, null), tandaPerubahan(a, { statusBiayaDaftar: "Lunas" }, null));
+  assert.notEqual(tandaPerubahan(a, null, null), tandaPerubahan(a, null, { statusTesFisik: "Lulus" }));
+  assert.notEqual(tandaPerubahan(a, null, null), tandaPerubahan(a, null, null, "Terdaftar"));
+});
+
+test("pesanMundur: memuat nama, nomor, NISN dan alasan", () => {
+  const { pesanMundur } = ctx.window.Siswa;
+  const t = pesanMundur({ nisn: "0012345678", nama: "Budi", no: "SPMB-2026-RPL-001", alasan: "  pindah  kota " });
+  assert.match(t, /mengundurkan diri/i);
+  assert.match(t, /Budi/);
+  assert.match(t, /SPMB-2026-RPL-001/);
+  assert.match(t, /0012345678/);
+  assert.match(t, /pindah kota/);
+  assert.doesNotMatch(pesanMundur({ nisn: "1", nama: "B", no: "N" }), /Alasan/);
+});

@@ -241,7 +241,7 @@ function initFormValidationAndSubmit(sheetConfig, supabaseConfig) {
         if (formData.uploadError) {
           alert(
             "Pendaftaran Anda BERHASIL tersimpan, tetapi berkas gagal diunggah.\n\n" +
-              "Silakan susulkan berkas dari halaman siswa, atau kirim lewat tombol WhatsApp di bawah."
+              "Silakan susulkan berkas lewat akun siswa (login dengan NISN dan password tadi)."
           );
         }
       } catch (error) {
@@ -479,7 +479,7 @@ function startTipsRotator() {
     "Tips: pastikan dokumen terbaca jelas agar verifikasi lebih cepat.",
     "Tips: simpan nomor pendaftaran untuk cek status secara berkala.",
     "Tips: berkas yang belum ada bisa disusulkan dari halaman siswa.",
-    "Tips: setelah terkirim, konfirmasi ke WhatsApp panitia.",
+    "Tips: setelah terkirim, pantau tahap pendaftaran di akun siswa.",
   ];
   let index = 0;
   const tipEl = document.getElementById("uploadTipText");
@@ -869,24 +869,6 @@ function handleRegistrationSuccess(data) {
   const elNoPendaftaran = document.getElementById("noPendaftaran");
   if (elNoPendaftaran) {
     elNoPendaftaran.textContent = data.noPendaftaran;
-  }
-
-  const btnWhatsApp = document.getElementById("btnWhatsApp");
-  if (btnWhatsApp) {
-    const nomorAdmin = nomorWa();
-    const catatanBerkas = data.uploadError
-      ? `\n\nBerkas (${String(data.uploadError).split(":")[0]}) gagal terunggah di website, jadi saya lampirkan lewat chat ini.`
-      : "";
-    const pesan = `Halo Panitia SPMB, saya telah mengisi formulir pendaftaran online.\n\n*Nama Lengkap:* ${data.namaLengkap}\n*No. Pendaftaran:* ${data.noPendaftaran}\n*Jurusan:* ${data.jurusan1 || "-"}${catatanBerkas}\n\nBerikut saya kirimkan konfirmasi pendaftaran saya. Mohon verifikasi selanjutnya. Terima kasih.`;
-    const whatsappUrl = `https://wa.me/${nomorAdmin}?text=${encodeURIComponent(pesan)}`;
-
-    const newBtnWA = btnWhatsApp.cloneNode(true);
-    btnWhatsApp.parentNode.replaceChild(newBtnWA, btnWhatsApp);
-
-    newBtnWA.addEventListener("click", (e) => {
-      e.preventDefault();
-      window.open(whatsappUrl, "_blank");
-    });
   }
 
   successCard.classList.remove("hidden");
