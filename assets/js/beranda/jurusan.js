@@ -169,25 +169,28 @@
     }
   }
 
-  // Judul hero: kata terakhir berganti dengan efek ketik/hapus
+  // Judul hero: kata terakhir berganti halus (turun-naik + pudar), tanpa efek ketik agar judul tidak bergeser
   async function initHeroWord() {
     const el = document.getElementById("heroWord");
     if (!el || calm()) return;
     const words = (el.dataset.words || "").split("|").filter(Boolean);
     if (words.length < 2) return;
+    el.style.display = "inline-block";
+    el.style.transition = "opacity .28s ease, transform .28s ease";
     let i = 0;
     for (;;) {
-      await wait(2600);
-      const cur = words[i];
-      for (let n = cur.length; n >= 0; n--) {
-        el.textContent = cur.slice(0, n);
-        await wait(45);
-      }
+      await wait(3200);
+      el.style.opacity = "0";
+      el.style.transform = "translateY(-.25em)";
+      await wait(300);
       i = (i + 1) % words.length;
-      for (const step of typeSteps(words[i])) {
-        el.textContent = step;
-        await wait(70);
-      }
+      el.textContent = words[i];
+      el.style.transition = "none";
+      el.style.transform = "translateY(.25em)";
+      void el.offsetWidth;
+      el.style.transition = "opacity .28s ease, transform .28s ease";
+      el.style.opacity = "1";
+      el.style.transform = "none";
     }
   }
 

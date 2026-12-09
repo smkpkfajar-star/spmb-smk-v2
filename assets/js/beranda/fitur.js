@@ -2,7 +2,6 @@
    fitur.js — pelengkap beranda (terinspirasi pola situs belajar daring):
    1. "Cari minat": ketik/pilih minat → jurusan yang cocok dipilih otomatis.
    2. Tombol WhatsApp melayang (bantuan) di pojok kanan bawah.
-   3. Tombol "Daftar sekarang" melayang setelah hero tidak terlihat.
    Tanpa library. Tidak tampil di mode teras (kiosk).
    ============================================================ */
 (function (root) {
@@ -70,7 +69,7 @@
     );
   }
 
-  /* ---------- 2 & 3. Tombol melayang ---------- */
+  /* ---------- 2. Tombol WhatsApp melayang ---------- */
   function pasangMelayang() {
     if (kiosk()) return;
     const wa = document.createElement("a");
@@ -78,36 +77,22 @@
     wa.target = "_blank";
     wa.rel = "noopener";
     wa.setAttribute("aria-label", "Tanya panitia lewat WhatsApp");
-    wa.className = "btn fixed bottom-4 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-ink-900 text-white shadow-soft hover:opacity-90";
+    wa.className = "btn fixed bottom-4 left-4 z-30 sm:bottom-6 sm:left-6 grid h-14 w-14 place-items-center rounded-full bg-ink-900 text-white shadow-soft hover:opacity-90";
     wa.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.6-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>';
     wa.addEventListener("click", () => {
       if (root.Pengaturan) wa.href = root.Pengaturan.waTautan("Halo panitia SPMB, saya ingin bertanya.");
     });
     document.body.appendChild(wa);
-
-    const pil = document.createElement("a");
-    pil.href = "daftar/index.html";
-    pil.setAttribute("data-spmb-daftar", "");
-    pil.className = "btn fixed bottom-4 left-1/2 z-30 hidden h-12 -translate-x-1/2 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand-600 px-6 text-[15px] font-semibold text-white shadow-soft";
-    pil.innerHTML = 'Daftar sekarang <span aria-hidden="true">→</span>';
-    document.body.appendChild(pil);
-
-    const hero = document.querySelector("main section");
-    if (hero && "IntersectionObserver" in root) {
-      new root.IntersectionObserver(([e]) => {
-        pil.classList.toggle("hidden", e.isIntersecting);
-        pil.classList.toggle("inline-flex", !e.isIntersecting);
-      }).observe(hero);
-    }
   }
 
-  /* ---------- 4. Alur pendaftaran: tab + putar otomatis (jeda/sebelumnya/berikutnya) ---------- */
+  /* ---------- 3. Alur pendaftaran: tab + putar otomatis (jeda/sebelumnya/berikutnya) ---------- */
   function pasangAlur() {
     const tabs = [...document.querySelectorAll("[data-alur-tab]")];
     const panel = [...document.querySelectorAll("[data-alur-panel]")];
     const dots = document.getElementById("alurDots");
     if (!tabs.length || tabs.length !== panel.length) return;
     let ke = 0;
+    let mulaiAnim = false;
     let jeda = false;
     let timer = null;
     const tanpaGerak = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -118,7 +103,15 @@
         t.setAttribute("aria-selected", String(n === ke));
         t.tabIndex = n === ke ? 0 : -1;
       });
-      panel.forEach((p, n) => p.classList.toggle("hidden", n !== ke));
+      panel.forEach((p, n) => {
+        p.classList.toggle("hidden", n !== ke);
+        p.classList.remove("panel-masuk");
+        if (n === ke && mulaiAnim) {
+          void p.offsetWidth;
+          p.classList.add("panel-masuk");
+        }
+      });
+      mulaiAnim = true;
       if (dots) dots.querySelectorAll("[data-dot]").forEach((d, n) => {
         d.style.width = n === ke ? "1.5rem" : ".375rem";
         d.style.backgroundColor = n === ke ? "rgb(23 23 23)" : "";
@@ -164,7 +157,56 @@
     mulai();
   }
 
+  /* ---------- 4. Muncul halus saat digulir ---------- */
+  function pasangReveal() {
+    const tanpaGerak = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (tanpaGerak || !("IntersectionObserver" in root) || kiosk()) return;
+    const target = [];
+    // setelah muncul, lepas penanda agar efek sorot (angkat) tidak tertimpa
+    const selesai = (el) => {
+      el.classList.add("rv-tampil");
+      setTimeout(() => {
+        el.removeAttribute("data-rv");
+        el.classList.remove("rv-tampil");
+        el.style.removeProperty("--d");
+      }, 1200);
+    };
+    const tandai = (el, d) => {
+      if (!el || el.hasAttribute("data-rv")) return;
+      el.setAttribute("data-rv", "");
+      if (d) el.style.setProperty("--d", d + "s");
+      target.push(el);
+    };
+    document.querySelectorAll("main > section:not(:first-child)").forEach((sek) => {
+      // judul bagian
+      sek.querySelectorAll(":scope > div:first-child > *, :scope > .tag, :scope > h2, :scope > p").forEach((el, n) => tandai(el, Math.min(n, 4) * 0.06));
+      // kotak/kartu berurutan (ringkasan, kuota, daftar tahap)
+      sek.querySelectorAll("ul.grid > li, #kuotaGrafik > *, .cells > li").forEach((el, n) => {
+        tandai(el, Math.min(n, 5) * 0.07);
+        el.classList.add("angkat");
+      });
+    });
+    if (!target.length) return;
+    const lihat = new root.IntersectionObserver(
+      (daftar) => daftar.forEach((e) => {
+        if (!e.isIntersecting) return;
+        selesai(e.target);
+        lihat.unobserve(e.target);
+      }),
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
+    );
+    document.documentElement.classList.add("rv");
+    target.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < root.innerHeight && r.bottom > 0) selesai(el); // sudah terlihat: langsung
+      else lihat.observe(el);
+    });
+    // jaring pengaman: tampilkan semua bila observer macet
+    setTimeout(() => target.forEach((el) => el.hasAttribute("data-rv") && selesai(el)), 8000);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    pasangReveal();
     pasangAlur();
     pasangMinat();
     pasangMelayang();
