@@ -352,6 +352,16 @@
           const teks = lama ? "1 berkas" : `${Sheetson.JUMLAH_WAJIB - Sheetson.kurangBerkas(row).length}/${Sheetson.JUMLAH_WAJIB}`;
           return `<button type="button" data-berkas-row="${esc(row.rowIndex)}" class="rounded-full px-3 py-1 text-[13.5px] font-semibold text-brand-700 shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Berkas ${teks}</button>`;
         };
+        // Satu kolom per jenis berkas (geser ke samping): tombol "Lihat" membuka pop-up langsung di berkas itu
+        const kolomJenis = (label, ids) => ({
+          label,
+          render: (row) => {
+            const b = Sheetson.daftarBerkas(row).find((x) => ids.includes(x.id) && x.url);
+            if (!b) return `<span class="text-ink-500">Belum</span>`;
+            petaBerkas.set(String(row.rowIndex), row);
+            return `<button type="button" data-berkas-row="${esc(row.rowIndex)}" data-berkas-id="${esc(b.id)}" class="rounded-full px-3 py-1 text-[13.5px] font-semibold text-brand-700 shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">${b.id === "skl" ? "Lihat SKL" : "Lihat"}</button>`;
+          },
+        });
         // Pop-up berkas: tiap jenis punya Lihat dan Unduh
         const unduhUrl = (b) => {
           const ext = (b.url.split("?")[0].match(/\.(pdf|jpe?g|png)$/i) || [".pdf"])[0].toLowerCase();
@@ -363,7 +373,7 @@
           return /^(jpe?g|png|webp|gif)$/.test(e) ? "gambar" : e === "pdf" ? "pdf" : "lain";
         };
         // Pop-up berkas: pilih jenis di atas, pratinjau langsung di bawahnya, tombol Unduh / Buka di tab baru
-        const bukaBerkas = (row) => {
+        const bukaBerkas = (row, awalId) => {
           const daftar = Sheetson.daftarBerkas(row);
           const berkasAda = daftar.filter((b) => b.url);
           // Bila ada 2 berkas atau lebih, tab pertama = semua berkas digabung jadi 1 file PDF (dibuat di peramban)
@@ -434,13 +444,13 @@
             const t = e.target.closest("[data-berkas-pilih]");
             if (t) pilih(Number(t.dataset.berkasPilih));
           });
-          if (ada.length) pilih(0);
+          if (ada.length) pilih(Math.max(0, awalId ? ada.findIndex((b) => b.id === awalId) : 0));
           else kotak.querySelector("[data-berkas-lihat]").innerHTML = `<p class="p-6 text-center text-[14.5px] text-ink-600">Belum ada berkas.</p>`;
         };
         app.addEventListener("click", (e) => {
           const tombol = e.target.closest("[data-berkas-row]");
           const row = tombol && petaBerkas.get(tombol.dataset.berkasRow);
-          if (row) bukaBerkas(row);
+          if (row) bukaBerkas(row, tombol.dataset.berkasId);
         });
         const toWa = (n) => {
           const d = String(n || "").replace(/\D/g, "");
@@ -474,7 +484,9 @@
             { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "verifikasi")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}<br>NISN ${esc(r.nisn || "-")}</span>` },
             { label: "Jurusan", sortKey: "jurusan1", render: (r) => esc(r.jurusan1 || "-") + (r.jurusan2 && r.jurusan2 !== "-" ? `<br><span class="text-[13px] text-ink-500">Cadangan: ${esc(r.jurusan2)}</span>` : "") },
             { label: "Status verifikasi", sortKey: "statusPendaftaran", render: (r) => AdminUI.badge(r.statusPendaftaran || "Pending") + (r.statusPendaftaran === "Diterima" ? `<span class="mt-0.5 block text-[12px] font-medium text-ink-500">Tahap akhir</span>` : "") },
-            { label: "Berkas", wrap: true, render: links },
+            { label: "Semua berkas", render: links },
+            kolomJenis("Ijazah / SKL", ["ijazah", "skl"]),
+            ...Sheetson.JENIS_BERKAS.filter((j) => j.wajib).map((j) => kolomJenis(j.label, [j.id])),
             {
               label: "Catatan",
               wrap: true,
