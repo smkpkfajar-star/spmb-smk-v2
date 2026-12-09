@@ -81,22 +81,22 @@
             </div>
           </aside>
 
-          <form id="regForm" class="min-w-0 space-y-14" novalidate>
+          <form id="regForm" class="min-w-0 space-y-9 sm:space-y-14" novalidate>
             <!-- ============ BAGIAN 1: DATA DIRI ============ -->
             <section id="bagian-1" class="scroll-mt-28" aria-labelledby="judul-1">
               <span class="tag" style="--dot:#EC4899">bagian/01</span>
               <h2 id="judul-1" class="heading mt-2 text-[26px]">Data diri calon siswa</h2>
               <p class="mt-1 text-[15px] text-ink-600">Tulis sesuai ijazah dan dokumen resmi.</p>
 
-              <div class="mt-6 grid gap-x-5 gap-y-5 sm:grid-cols-2">
-                <div class="sm:col-span-2">
+              <div class="mt-4 grid grid-cols-2 gap-x-3 sm:gap-x-5 sm:mt-6 gap-y-4 sm:gap-y-5 sm:grid-cols-2">
+                <div class="col-span-2">
                   <label for="namaLengkap" class="mb-1.5 block text-[15px] font-semibold">Nama lengkap <span class="text-red-600">*</span></label>
-                  <input type="text" id="namaLengkap" autocomplete="name" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: Muhammad Rizky Pratama" />
+                  <input type="text" id="namaLengkap" autocomplete="name" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: Muhammad Rizky Pratama" />
                   <p class="mt-1 text-[13px] text-ink-500">Tulis sesuai ijazah SMP.</p>
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
 
-                <div>
+                <div class="col-span-2 sm:col-span-1">
                   <span class="mb-1.5 block text-[15px] font-semibold">Jenis kelamin <span class="text-red-600">*</span></span>
                   <select id="jenisKelamin" class="sr-only" tabindex="-1" aria-hidden="true">
                     <option value="">-- Pilih Jenis Kelamin --</option>
@@ -110,28 +110,28 @@
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
 
-                <div>
+                <div class="col-span-2 sm:col-span-1">
                   <label for="nisn" class="mb-1.5 block text-[15px] font-semibold">NISN <span class="text-red-600">*</span></label>
-                  <input type="text" id="nisn" inputmode="numeric" maxlength="10" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 font-mono text-base placeholder:font-sans placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="10 angka, contoh 0098765432" />
+                  <input type="text" id="nisn" inputmode="numeric" maxlength="10" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 font-mono text-base placeholder:font-sans placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="10 angka, contoh 0098765432" />
                   <p class="mt-1 text-[13px] text-ink-500">Ada di rapor, atau tanyakan ke sekolah asal.</p>
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
 
                 <div>
                   <label for="tempatLahir" class="mb-1.5 block text-[15px] font-semibold">Tempat lahir <span class="text-red-600">*</span></label>
-                  <input type="text" id="tempatLahir" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: Yogyakarta" />
+                  <input type="text" id="tempatLahir" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: Yogyakarta" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
 
                 <div>
                   <label for="tanggalLahir" class="mb-1.5 block text-[15px] font-semibold">Tanggal lahir <span class="text-red-600">*</span></label>
-                  <input type="date" id="tanggalLahir" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base focus:border-brand-600 focus:outline-none" />
+                  <input type="date" id="tanggalLahir" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 text-base focus:border-brand-600 focus:outline-none" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
 
-                <div>
+                <div class="col-span-2 sm:col-span-1">
                   <label for="agama" class="mb-1.5 block text-[15px] font-semibold">Agama <span class="text-red-600">*</span></label>
-                  <select id="agama" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base focus:border-brand-600 focus:outline-none">
+                  <select id="agama" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 text-base focus:border-brand-600 focus:outline-none">
                     <option value="">-- Pilih Agama --</option>
                     <option value="Islam">Islam</option>
                     <option value="Kristen">Kristen</option>
@@ -143,57 +143,63 @@
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
 
-                <div>
+                <div class="col-span-2 sm:col-span-1">
                   <label for="whatsapp" class="mb-1.5 block text-[15px] font-semibold">Nomor WhatsApp siswa <span class="text-red-600">*</span></label>
-                  <input type="tel" id="whatsapp" inputmode="numeric" autocomplete="tel" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: 081234567890" />
+                  <input type="tel" id="whatsapp" inputmode="numeric" autocomplete="tel" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: 081234567890" />
                   <p class="mt-1 text-[13px] text-ink-500">Nomor aktif, panitia menghubungi lewat nomor ini.</p>
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
 
-                <div class="sm:col-span-2">
+                <div class="col-span-2">
                   <label for="alamat" class="mb-1.5 block text-[15px] font-semibold">Alamat tempat tinggal <span class="text-red-600">*</span></label>
-                  <textarea id="alamat" rows="3" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Jalan, RT/RW, Kelurahan/Desa, Kecamatan, Kota/Kabupaten"></textarea>
+                  <textarea id="alamat" rows="3" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Jalan, RT/RW, Kelurahan/Desa, Kecamatan, Kota/Kabupaten"></textarea>
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
 
-                <div class="sm:col-span-2">
+                <div class="col-span-2">
                   <label for="asalSekolah" class="mb-1.5 block text-[15px] font-semibold">Asal SMP / MTs <span class="text-red-600">*</span></label>
-                  <input type="text" id="asalSekolah" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: SMP Taman Dewasa Jetis" />
+                  <input type="text" id="asalSekolah" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: SMP Taman Dewasa Jetis" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
               </div>
             </section>
 
             <!-- ============ BAGIAN 2: ORANG TUA ============ -->
-            <section id="bagian-2" class="scroll-mt-28 border-t border-hairline pt-10" aria-labelledby="judul-2">
+            <section id="bagian-2" class="scroll-mt-28 border-t border-hairline pt-7 sm:pt-10" aria-labelledby="judul-2">
               <span class="tag" style="--dot:#EC4899">bagian/02</span>
               <h2 id="judul-2" class="heading mt-2 text-[26px]">Orang tua / wali</h2>
               <p class="mt-1 text-[15px] text-ink-600">Panitia mengabarkan hasil seleksi lewat nomor ini.</p>
-              <div class="mt-6 grid gap-x-5 gap-y-5 sm:grid-cols-2">
+              <div class="mt-4 grid gap-x-5 sm:mt-6 gap-y-4 sm:gap-y-5 sm:grid-cols-2">
                 <div>
                   <label for="namaOrtu" class="mb-1.5 block text-[15px] font-semibold">Nama orang tua / wali <span class="text-red-600">*</span></label>
-                  <input type="text" id="namaOrtu" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Nama ayah / ibu / wali" />
+                  <input type="text" id="namaOrtu" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Nama ayah / ibu / wali" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
                 <div>
                   <label for="waOrtu" class="mb-1.5 block text-[15px] font-semibold">WhatsApp orang tua / wali <span class="text-red-600">*</span></label>
-                  <input type="tel" id="waOrtu" inputmode="numeric" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: 081234567890" />
+                  <input type="tel" id="waOrtu" inputmode="numeric" class="w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:py-3 text-base placeholder:text-ink-300 focus:border-brand-600 focus:outline-none" placeholder="Contoh: 081234567890" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
               </div>
             </section>
 
             <!-- ============ BAGIAN 3: BERKAS ============ -->
-            <section id="bagian-3" class="scroll-mt-28 border-t border-hairline pt-10" aria-labelledby="judul-3">
+            <section id="bagian-3" class="scroll-mt-28 border-t border-hairline pt-7 sm:pt-10" aria-labelledby="judul-3">
               <div class="flex flex-wrap items-center gap-3">
                 <span class="tag" style="--dot:#EC4899">bagian/03</span>
                 <span class="rounded-full bg-sand px-3 py-0.5 font-mono text-[12px] text-ink-600">opsional</span>
               </div>
               <h2 id="judul-3" class="heading mt-2 text-[26px]">Unggah berkas</h2>
               <p class="mt-1 text-[15px] text-ink-600">Boleh dilewati. PDF/JPG/PNG, maks. 5 MB.</p>
-              <p class="mt-3 border-l-2 border-gold-500 bg-warn-50 px-4 py-3 text-[14.5px] font-semibold leading-snug text-warn-700">Berkas belum lengkap? Tidak apa-apa. Berkas bisa disusulkan nanti lewat akun yang dibuat saat mendaftar (login dengan NISN di halaman siswa).</p>
+              <div role="note" class="mt-3 flex gap-2.5 rounded-xl border-2 border-gold-500 bg-[#FDE9B0] p-3 text-[#3B2A00] sm:mt-4 sm:gap-3 sm:p-4">
+                <svg class="mt-0.5 h-[22px] w-[22px] shrink-0 sm:h-[26px] sm:w-[26px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><path d="M12 7.6h.01"/></svg>
+                <div>
+                  <p class="text-[16px] font-bold leading-snug sm:text-[17px]">Tidak harus kirim semua berkas sekarang</p>
+                  <p class="mt-0.5 text-[14px] leading-snug sm:mt-1 sm:text-[15px]">Berkas yang belum lengkap bisa <b>disusulkan nanti</b> lewat akun yang dibuat saat mendaftar (login dengan NISN di halaman siswa).</p>
+                </div>
+              </div>
               <div class="mt-4 divide-y divide-hairline border-y border-hairline">
-                <div class="py-3" data-berkas="ijazah">
+                <div class="py-2 sm:py-3" data-berkas="ijazah">
                   <div class="flex items-center gap-3">
                     <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Ijazah</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Bila belum keluar, cukup unggah SKL">Bila belum keluar, cukup unggah SKL</span></span>
                     <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
@@ -202,7 +208,7 @@
                   <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Ijazah" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
-                <div class="py-3" data-berkas="skl">
+                <div class="py-2 sm:py-3" data-berkas="skl">
                   <div class="flex items-center gap-3">
                     <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">SKL</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Surat Keterangan Lulus">Surat Keterangan Lulus</span></span>
                     <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
@@ -211,7 +217,7 @@
                   <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="SKL" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
-                <div class="py-3" data-berkas="kk">
+                <div class="py-2 sm:py-3" data-berkas="kk">
                   <div class="flex items-center gap-3">
                     <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Kartu Keluarga</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Belum dipilih">Belum dipilih</span></span>
                     <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
@@ -220,7 +226,7 @@
                   <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Kartu Keluarga" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
-                <div class="py-3" data-berkas="akte">
+                <div class="py-2 sm:py-3" data-berkas="akte">
                   <div class="flex items-center gap-3">
                     <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Akte Kelahiran</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Belum dipilih">Belum dipilih</span></span>
                     <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
@@ -229,7 +235,7 @@
                   <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Akte Kelahiran" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
-                <div class="py-3" data-berkas="tka">
+                <div class="py-2 sm:py-3" data-berkas="tka">
                   <div class="flex items-center gap-3">
                     <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Hasil TKA</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Belum dipilih">Belum dipilih</span></span>
                     <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
@@ -238,7 +244,7 @@
                   <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Hasil TKA" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
-                <div class="py-3" data-berkas="pasFoto">
+                <div class="py-2 sm:py-3" data-berkas="pasFoto">
                   <div class="flex items-center gap-3">
                     <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Pas Foto 3x4</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Foto berwarna, latar polos">Foto berwarna, latar polos</span></span>
                     <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
@@ -251,7 +257,7 @@
             </section>
 
             <!-- ============ BAGIAN 4: JURUSAN & KIRIM ============ -->
-            <section id="bagian-4" class="scroll-mt-28 border-t border-hairline pt-10" aria-labelledby="judul-4">
+            <section id="bagian-4" class="scroll-mt-28 border-t border-hairline pt-7 sm:pt-10" aria-labelledby="judul-4">
               <span class="tag" style="--dot:#EC4899">bagian/04</span>
               <h2 id="judul-4" class="heading mt-2 text-[26px]">Pilih jurusan</h2>
               <p class="mt-1 text-[15px] text-ink-600">Pilih satu jurusan utama. Jurusan cadangan boleh dikosongkan.</p>
@@ -267,11 +273,11 @@
                   <option value="TSM">Teknik Sepeda Motor (TSM)</option>
                 </select>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label="Jurusan utama">
-                  <button type="button" class="choice btn flex min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="DKV" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">DKV</span><span class="text-[14px] font-semibold leading-tight">Desain Visual</span></button>
-                  <button type="button" class="choice btn flex min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="RPL" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">RPL</span><span class="text-[14px] font-semibold leading-tight">Perangkat Lunak</span></button>
-                  <button type="button" class="choice btn flex min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="TITL" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">TITL</span><span class="text-[14px] font-semibold leading-tight">Instalasi Listrik</span></button>
-                  <button type="button" class="choice btn flex min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="TKR" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">TKR</span><span class="text-[14px] font-semibold leading-tight">Kendaraan Ringan</span></button>
-                  <button type="button" class="choice btn flex min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="TSM" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">TSM</span><span class="text-[14px] font-semibold leading-tight">Sepeda Motor</span></button>
+                  <button type="button" class="choice btn flex min-h-[72px] sm:min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="DKV" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">DKV</span><span class="text-[14px] font-semibold leading-tight">Desain Visual</span></button>
+                  <button type="button" class="choice btn flex min-h-[72px] sm:min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="RPL" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">RPL</span><span class="text-[14px] font-semibold leading-tight">Perangkat Lunak</span></button>
+                  <button type="button" class="choice btn flex min-h-[72px] sm:min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="TITL" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">TITL</span><span class="text-[14px] font-semibold leading-tight">Instalasi Listrik</span></button>
+                  <button type="button" class="choice btn flex min-h-[72px] sm:min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="TKR" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">TKR</span><span class="text-[14px] font-semibold leading-tight">Kendaraan Ringan</span></button>
+                  <button type="button" class="choice btn flex min-h-[72px] sm:min-h-[92px] flex-col items-start justify-between gap-3 border-[1.5px] border-line bg-white p-3.5 text-left" data-for="jurusan1" data-value="TSM" aria-pressed="false"><span class="font-mono text-[22px] font-medium leading-none tracking-tight">TSM</span><span class="text-[14px] font-semibold leading-tight">Sepeda Motor</span></button>
                 </div>
                 <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
               </div>
@@ -302,7 +308,7 @@
                 <span class="tag" style="--dot:#F2B53A">akun/siswa</span>
                 <h3 class="heading mt-2 text-xl">Buat password akun siswa</h3>
                 <p class="mt-1 text-[14px] text-ink-600">Untuk login melengkapi berkas nanti. Login memakai <b class="text-ink-900">NISN</b> + password ini.</p>
-                <div class="mt-5 grid gap-x-5 gap-y-5 sm:grid-cols-2">
+                <div class="mt-5 grid gap-x-5 gap-y-4 sm:gap-y-5 sm:grid-cols-2">
                   <div>
                     <label for="password" class="mb-1.5 block text-[15px] font-semibold">Password <span class="text-red-600">*</span></label>
                     <span class="relative block">
