@@ -270,6 +270,7 @@ function initFormValidationAndSubmit(sheetConfig, supabaseConfig) {
 /* --- FORM PANJANG: kemajuan isian & daftar isi --- */
 function initLongForm(regForm) {
   initChoiceButtons();
+  initPembayaran();
   initBerkasInfo();
   initPasswordToggles();
   // ?jurusan=RPL dari beranda → kartu jurusan langsung terpilih
@@ -356,6 +357,38 @@ function initChoiceButtons() {
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
   });
+}
+
+// Pembayaran: pilihan Tunai/Transfer; bila Transfer tampil rekening sekolah + unggah bukti (opsional)
+function initPembayaran() {
+  const pilih = document.getElementById("metodeBayar");
+  const panel = document.getElementById("bayarTransfer");
+  if (!pilih || !panel) return;
+  const escapeHtml = window.Sheetson.escapeHtml;
+  const rek = window.Pembayaran ? window.Pembayaran.rekening(window.APP_CONFIG.pembayaran) : [];
+  const kotak = document.getElementById("bayarRekening");
+  kotak.innerHTML = rek.length
+    ? rek
+        .map(
+          (x) => `<div class="border border-hairline bg-sand px-4 py-3"><p class="text-[13px] text-ink-500">${escapeHtml(x.bank)} · a.n. ${escapeHtml(x.atasNama)}</p><p class="font-mono text-[18px] font-semibold tracking-wide">${escapeHtml(x.nomor)}</p></div>`
+        )
+        .join("")
+    : `<p class="bg-warn-50 p-3 text-[14.5px] text-warn-700">Nomor rekening sekolah akan diinformasikan panitia. Kamu bisa memilih Transfer sekarang dan mengunggah bukti nanti.</p>`;
+  const baris = panel.querySelector("[data-bukti]");
+  const input = baris.querySelector("[data-file]");
+  const info = baris.querySelector("[data-info]");
+  const tombol = baris.querySelector("[data-pilih]");
+  if (window.PilihBerkas) {
+    window.PilihBerkas.pasang({ tombol, kamera: baris.querySelector("[data-kamera]"), target: input, saatProses: (on) => { if (on) info.textContent = "Menyiapkan foto…"; } });
+  } else tombol.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    const file = input.files && input.files[0];
+    info.textContent = file ? `✓ ${file.name}` : info.dataset.awal;
+    info.classList.toggle("text-ok-700", !!file);
+    info.classList.toggle("text-ink-500", !file);
+    tombol.textContent = file ? "Ganti" : "Pilih";
+  });
+  pilih.addEventListener("change", () => panel.classList.toggle("hidden", pilih.value !== "Transfer"));
 }
 
 // Tombol "Lihat" untuk menampilkan/menyembunyikan password
@@ -789,6 +822,17 @@ async function collectFormData(nisnVal, jurusan1, jurusan2, supabaseConfig, akun
     }
   }
   if (gagal.length) uploadError = `${gagal.join(", ")}: ${uploadError}`;
+  // Bukti transfer (opsional): hanya bila memilih Transfer. Gagal unggah tidak membatalkan pendaftaran.
+  const metodeBayar = (document.getElementById("metodeBayar") || {}).value || "";
+  let buktiTransfer = "-";
+  const fileBukti = metodeBayar === "Transfer" ? document.querySelector("#bayarTransfer [data-bukti] [data-file]").files[0] : null;
+  if (fileBukti) {
+    try {
+      buktiTransfer = await uploadFileToSupabase(fileBukti, akun, supabaseConfig.bucketName, "bukti");
+    } catch (err) {
+      console.error("Upload bukti transfer gagal:", err);
+    }
+  }
   const fileUrl = "-";
   const fileName = namaTerunggah.join(", ") || "-";
 
@@ -826,7 +870,11 @@ async function collectFormData(nisnVal, jurusan1, jurusan2, supabaseConfig, akun
     statusVoucher: kodeVoucherVal ? "Pending" : "Tidak Ada",
     potonganBiaya: 0,
     statusBiayaDaftar: "Belum Bayar",
-    metodePembayaran: "-",
+    metodePembayaran: metodeBayar || "-",
+    buktiTransfer,
+    statusBukti: buktiTransfer !== "-" ? "Menunggu verifikasi" : "Belum ada",
+    catatanBukti: "-",
+    tglBukti: buktiTransfer !== "-" ? waktuWIB(new Date()) : "-",
     catatanBendahara: "-",
     tinggiBadan: 0,
     beratBadan: 0,
@@ -1025,6 +1073,10 @@ async function sendDataToSheetson(config, data) {
       potonganBiaya:     data.potonganBiaya,
       statusBiayaDaftar: data.statusBiayaDaftar,
       metodePembayaran:  data.metodePembayaran,
+      buktiTransfer:     data.buktiTransfer,
+      statusBukti:       data.statusBukti,
+      catatanBukti:      data.catatanBukti,
+      tglBukti:          data.tglBukti,
       catatanBendahara:  data.catatanBendahara,
     }),
 

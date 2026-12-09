@@ -554,8 +554,55 @@
         let pembawa = []; // sheet Siswa (siswa lama), sebagai "Nama · Kelas · NIS"
         const jenis = (r) => AdminUI.isi(r.jenisPotongan, Potongan.seri(r.kodeVoucher) ? "Voucher" : "Tidak ada");
         const asal = (r) => (jenis(r) === "Voucher" ? `Voucher ${Potongan.seri(r.kodeVoucher) || "-"}` : jenis(r) === "Kartu bonus" ? AdminUI.isi(r.dibawaOleh, "-") : "");
+        const waktuIni = () => new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
+        const sBukti = (r) => Pembayaran.statusBukti(r);
+        const nadaBukti = { "Belum ada": "", "Menunggu verifikasi": "bg-warn-50 text-warn-700 ring-1 ring-warn-700/30", Terverifikasi: "bg-ok-50 text-ok-700", Ditolak: "bg-red-50 text-red-700" };
+        // Periksa keaslian bukti transfer: lihat buktinya, cocokkan dengan mutasi rekening, lalu putuskan
+        function periksaBukti(row, page) {
+          const url = row.buktiTransfer;
+          const gambar = !/\.pdf(\?|$)/i.test(url);
+          const st = sBukti(row);
+          AdminUI.openInfo({
+            title: "Periksa bukti transfer",
+            subtitle: `${row.namaLengkap || "-"} · ${row.noPendaftaran || ""}`,
+            lebar: true,
+            html: `<div class="grid gap-4 md:grid-cols-[1.2fr_1fr]">
+              <div>${gambar ? `<img src="${esc(url)}" alt="Bukti transfer" class="max-h-[60vh] w-full rounded border border-hairline object-contain bg-sand" />` : `<iframe src="${esc(url)}" title="Bukti transfer" class="h-[60vh] w-full rounded border border-hairline"></iframe>`}
+                <a href="${esc(url)}" target="_blank" rel="noopener" class="mt-2 inline-block text-[13.5px] underline">Buka ukuran penuh ↗</a></div>
+              <div class="space-y-3 text-[14.5px]">
+                <p><span class="text-ink-500">Diunggah</span><br><b>${esc(row.tglBukti && row.tglBukti !== "-" ? row.tglBukti : "-")}</b></p>
+                <p><span class="text-ink-500">Status</span><br><span class="inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${nadaBukti[st]}">${esc(st)}</span></p>
+                <div class="rounded-md bg-sand p-3 text-[13.5px] text-ink-600"><b class="text-ink-900">Cek keasliannya:</b><ul class="mt-1 list-disc pl-4"><li>Nama pengirim dan nominal cocok dengan mutasi rekening sekolah.</li><li>Tanggal transfer wajar dan belum dipakai siswa lain.</li><li>Bukan hasil suntingan (huruf/angka tidak janggal).</li></ul></div>
+                <label class="block"><span class="text-[13.5px] font-medium">Alasan bila ditolak</span><textarea data-alasan rows="2" class="mt-1 w-full rounded-md border border-hairline p-2 text-[14.5px]" placeholder="Contoh: nominal tidak sesuai / bukti buram"></textarea></label>
+                <p data-pesan class="hidden rounded-md bg-red-50 p-2 text-[13.5px] font-medium text-red-700" role="alert"></p>
+                <div class="flex gap-2"><button type="button" data-putus="Terverifikasi" class="flex-1 rounded-full bg-ok-700 px-4 py-2.5 text-[14.5px] font-semibold text-white">Asli, verifikasi</button><button type="button" data-putus="Ditolak" class="flex-1 rounded-full px-4 py-2.5 text-[14.5px] font-semibold text-red-700 shadow-[inset_0_0_0_1px_currentColor]">Tolak</button></div>
+                <p class="text-[12.5px] text-ink-500">Verifikasi tidak otomatis melunasi. Setelah uang pasti masuk, ubah Status pembayaran menjadi Lunas lewat tombol Ubah.</p>
+              </div></div>`,
+          });
+          const ov = [...document.querySelectorAll("[data-admin-overlay]")].pop();
+          ov.querySelectorAll("[data-putus]").forEach((b) =>
+            b.addEventListener("click", async () => {
+              const pesan = ov.querySelector("[data-pesan]");
+              try {
+                const ubah = Pembayaran.perubahanVerifikasi(b.dataset.putus, ov.querySelector("[data-alasan]").value, waktuIni());
+                ov.querySelectorAll("[data-putus]").forEach((x) => (x.disabled = true));
+                await Sheetson.patchRow("Keuangan_Voucher", row.rowIndex, ubah);
+                Object.assign(row, ubah);
+                AdminAuth.catat({ aksi: b.dataset.putus === "Terverifikasi" ? "Verifikasi bukti transfer" : "Tolak bukti transfer", modul: "Keuangan", sasaran: `${row.namaLengkap || row.noPendaftaran}`, detail: { keterangan: ubah.catatanBukti !== "-" ? ubah.catatanBukti : "Bukti dinyatakan asli" } });
+                ov.querySelector("[data-tutup]").click();
+                page.rerender();
+                AdminUI.toast(b.dataset.putus === "Terverifikasi" ? "Bukti transfer diverifikasi." : "Bukti transfer ditolak; siswa diminta unggah ulang.");
+              } catch (e) {
+                pesan.textContent = e.message;
+                pesan.classList.remove("hidden");
+                ov.querySelectorAll("[data-putus]").forEach((x) => (x.disabled = false));
+              }
+            }),
+          );
+        }
         const page = AdminUI.modulePage({
           sheet: "Keuangan_Voucher",
+          warnaBaris: (r) => (Pembayaran.perluDicek(r) && !Pembayaran.lunas(r) ? "bg-warn-50 hover:bg-warn-50 shadow-[inset_4px_0_0_rgb(var(--gold-500,242_181_58))]" : ""),
           lintas: lintasUntuk("keuangan"),
           divisiLain: (r) => isiDivisiLain(r, "keuangan"),
           stats: (rows) => [
@@ -574,6 +621,7 @@
             { id: "siswa", label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar"), options: ["Belum Terdaftar", "Terdaftar"] },
             { id: "potongan", label: "Jenis potongan", get: jenis, options: Potongan.JENIS },
             { id: "metode", label: "Metode", get: (r) => AdminUI.isi(r.metodePembayaran, "Belum diisi"), options: ["Belum diisi", "Tunai", "Transfer"] },
+            { id: "bukti", label: "Bukti transfer", get: sBukti, options: ["Menunggu verifikasi", "Terverifikasi", "Ditolak", "Belum ada"] },
           ],
           columns: [
             { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "keuangan")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}<br>NISN ${esc(AdminUI.nisnTampil(r))}</span>` },
@@ -583,6 +631,11 @@
             { label: "Dibayar", sortKey: "nominalBayar", render: (r) => esc(rupiah(r.nominalBayar)) },
             { label: "Status siswa", sortKey: "_resmi", render: (r) => AdminUI.badge(AdminUI.isi(r._resmi, "Belum Terdaftar")) },
             { label: "Metode", render: (r) => esc(r.metodePembayaran || "-") },
+            { label: "Bukti transfer", render: (r) => {
+                const st = sBukti(r);
+                if (st === "Belum ada") return `<span class="text-ink-500">${/^Transfer$/i.test(r.metodePembayaran || "") ? "Belum diunggah" : "-"}</span>`;
+                return `<span class="inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${nadaBukti[st]}">${esc(st)}</span><button type="button" data-action="0" data-row="${esc(r.rowIndex)}" class="mt-1 block rounded-full px-3 py-1 text-[13px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-white">${st === "Menunggu verifikasi" ? "Periksa" : "Lihat"} bukti</button>`;
+              } },
             { label: "Catatan", wrap: true, render: (r) => esc(r.catatanBendahara && r.catatanBendahara !== "-" ? r.catatanBendahara : "") },
           ],
           ekspor: [
@@ -590,6 +643,7 @@
             { label: "Nominal dibayar (Rp)", get: (r) => AdminUI.nilaiRupiah(r.nominalBayar), angka: true },
             { label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar") },
             { label: "Metode", get: (r) => r.metodePembayaran },
+            { label: "Status bukti transfer", get: sBukti },
             { label: "Jenis potongan", get: jenis },
             { label: "Nomor voucher", get: (r) => Potongan.seri(r.kodeVoucher) },
             { label: "Jenis pembawa", get: (r) => (jenis(r) === "Kartu bonus" ? AdminUI.isi(r.jenisPembawa, "Siswa") : "") },
@@ -599,7 +653,7 @@
           ],
           editTitle: (r) => `Keuangan: ${r.namaLengkap || r.noPendaftaran}`,
           fields: [
-            { name: "statusBiayaDaftar", label: "Status pembayaran", type: "select", options: ["Belum Bayar", "Lunas"] },
+            { name: "statusBiayaDaftar", label: "Status pembayaran", type: "select", options: ["Belum Bayar", "Lunas"], peringatan: (v, baris, kini) => Pembayaran.peringatanLunas(v, { ...baris, ...kini }) },
             { name: "nominalBayar", label: "Nominal dibayar", type: "rupiah", pastikan: true, help: "Total yang sudah dibayar sejauh ini, termasuk angsuran." },
             { name: "metodePembayaran", label: "Metode pembayaran", type: "select", options: ["-", "Tunai", "Transfer"] },
             { name: "status_siswa", sheet: "Data_Pendaftar", bawaan: "Belum Terdaftar", label: "Status siswa", type: "select", options: ["Belum Terdaftar", "Terdaftar"], peringatan: AdminUI.peringatanBelumLunas, help: "Pilih Terdaftar bila siswa sudah resmi menjadi siswa. Siswa langsung melihatnya di Cek Status dan akunnya (setelah pengumuman)." },
@@ -619,6 +673,7 @@
             { name: "potonganBiaya", label: "Potongan biaya (Rp)", type: "rupiah", help: "Cukup ketik angkanya, contoh 250000." },
             { name: "catatanBendahara", label: "Catatan bendahara", type: "textarea" },
           ],
+          actions: [{ label: "Periksa bukti transfer", show: (r) => Pembayaran.adaUrl(r.buktiTransfer), run: (r, pg) => periksaBukti(r, pg) }],
           // Nomor voucher diperiksa ulang dari data terbaru: petugas lain mungkin baru memakainya
           beforeSave: async (changes, row, after) => {
             const perluCek = after.jenisPotongan === "Voucher" && ("jenisPotongan" in changes || "kodeVoucher" in changes);
@@ -627,6 +682,29 @@
           },
         });
 
+        // Pemberitahuan bukti transfer baru: tiap 45 detik (tab terlihat) bandingkan bukti yang menunggu verifikasi
+        let dikenal = null; // diisi dari tabel yang sudah tampil pada pemeriksaan pertama
+        let sibuk = false;
+        async function cekBukti() {
+          if (sibuk || document.visibilityState !== "visible") return;
+          sibuk = true;
+          try {
+            const rows = await Sheetson.getRows("Keuangan_Voucher", { fresh: true });
+            if (!dikenal) dikenal = new Set(page.rows.filter(Pembayaran.perluDicek).map((r) => String(r.rowIndex)));
+            const baru = rows.filter((r) => Pembayaran.perluDicek(r) && !dikenal.has(String(r.rowIndex)));
+            if (baru.length) {
+              baru.forEach((r) => dikenal.add(String(r.rowIndex)));
+              AdminUI.bunyiNotif();
+              AdminUI.toast(`${baru.length} bukti transfer baru menunggu verifikasi.`);
+              page.reload();
+            }
+          } catch (_) {
+          } finally {
+            sibuk = false;
+          }
+        }
+        const timerBukti = setInterval(cekBukti, 45000);
+        AdminUI.daftarPengamat({ stop: () => clearInterval(timerBukti) });
         app.insertAdjacentHTML("afterbegin", '<div class="mb-4 flex justify-end"><button type="button" data-daftar-voucher class="rounded-full px-4 py-2 text-[14.5px] font-medium shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Daftar voucher</button></div>');
         app.querySelector("[data-daftar-voucher]").addEventListener("click", () => {
           const pakai = new Map(page.rows.filter((r) => Potongan.seri(r.kodeVoucher)).map((r) => [Potongan.seri(r.kodeVoucher), r]));

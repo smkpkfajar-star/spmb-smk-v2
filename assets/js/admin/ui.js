@@ -1153,7 +1153,7 @@
       <div id="list" class="mt-2"><div class="space-y-2" aria-hidden="true">${'<div class="skeleton h-12"></div>'.repeat(8)}</div></div>
       <div id="pager" class="mt-4"></div>`;
 
-    const page = { rows: [], reload: () => load(true), rerender: render, segarkanAngka: () => renderStats() };
+    const page = { rows: [], reload: () => load(true), rerender: render, segarkanAngka: () => renderStats(), pilihSaring: (id, nilai) => { pilihan[id] = nilai; state.page = 1; renderSaring(); render(); } };
     // Bawaan: pendaftar terbaru di atas
     const state = { page: 1, size: savedSize(), sortKey: "_waktu", sortDir: "desc" };
     const $q = app.querySelector("#q");
@@ -1307,7 +1307,7 @@
               ${pg.items
                 .map(
                   (r) =>
-                    `<tr data-rid="${esc(r.rowIndex)}" class="${eBaru(r) ? "bg-pink-100 hover:bg-pink-100" : "bg-white even:bg-sand hover:bg-pink-50"}">${columns
+                    `<tr data-rid="${esc(r.rowIndex)}" class="${eBaru(r) ? "bg-pink-100 hover:bg-pink-100" : (config.warnaBaris && config.warnaBaris(r)) || "bg-white even:bg-sand hover:bg-pink-50"}">${columns
                       .map((c, i) => `<td class="border-b border-hairline bg-inherit px-4 py-2.5 align-middle ${i === 0 ? STICKY_L : c.wrap ? "min-w-[180px] max-w-[280px]" : "whitespace-nowrap"}">${i === 0 && eBaru(r) ? lencanaBaru : ""}${c.render(r)}</td>`)
                       .join("")}<td class="border-b border-hairline bg-inherit px-3 py-2 align-middle ${STICKY_R}"><div class="flex justify-start gap-1 whitespace-nowrap">${actionsHtml(r)}</div></td></tr>`
                 )
@@ -1319,7 +1319,7 @@
         <div class="divide-y divide-hairline rounded-lg border border-hairline bg-white md:hidden">
           ${pg.items
             .map(
-              (r) => `<article data-rid="${esc(r.rowIndex)}" class="p-4 ${eBaru(r) ? "bg-pink-100" : ""}">
+              (r) => `<article data-rid="${esc(r.rowIndex)}" class="p-4 ${eBaru(r) ? "bg-pink-100" : (config.warnaBaris && config.warnaBaris(r)) || ""}">
                 ${eBaru(r) ? `<div data-baru class="pb-1">${lencanaBaru}</div>` : ""}
                 ${columns.map((c) => `<div class="flex justify-between gap-3 py-1.5"><span class="font-mono text-[12.8px] text-ink-500">${esc(c.label)}</span><span class="text-right text-[15px]">${c.render(r)}</span></div>`).join("")}
                 <div class="mt-3 flex flex-wrap gap-1">${actionsHtml(r)}</div>
@@ -1813,5 +1813,5 @@
     return page;
   }
 
-  Object.assign(root.AdminUI, { badge, toast, renderShell, setActiveNav, statCards, openDialog, openInfo, downloadFile, modulePage, watchNew, newBanner, stopAllWatchers, daftarPengamat, sinkronDiterima });
+  Object.assign(root.AdminUI, { bunyiNotif: () => { if (soundOn()) beep(); }, badge, toast, renderShell, setActiveNav, statCards, openDialog, openInfo, downloadFile, modulePage, watchNew, newBanner, stopAllWatchers, daftarPengamat, sinkronDiterima });
 })(typeof window !== "undefined" ? window : globalThis);

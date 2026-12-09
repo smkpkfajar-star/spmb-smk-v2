@@ -279,6 +279,7 @@
     $("uploadBox").dataset.row = row.rowIndex;
     $("uploadBox")._row = row;
     isiDaftarBerkas(row, user);
+    isiBayar(uangRow, user, sudahMundur);
   }
 
   // Tutup & kosongkan formulir pengunduran diri
@@ -314,6 +315,114 @@
     }
     btn.disabled = false;
     btn.textContent = "Ya, saya mengundurkan diri";
+  }
+
+  /* ---------- pembayaran: tunai / transfer + bukti transfer ---------- */
+  const waktuSekarang = () => new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
+  const KOTAK_STATUS = {
+    "Menunggu verifikasi": ["bg-warn-50 text-warn-700", "Bukti transfer diterima. Bagian keuangan sedang memeriksa keasliannya."],
+    Terverifikasi: ["bg-ok-50 text-ok-700", "Bukti transfermu sudah diverifikasi bagian keuangan."],
+    Ditolak: ["bg-red-50 text-red-700", "Bukti transfer belum bisa diterima."],
+  };
+  function isiBayar(uang, user, mundur) {
+    const box = $("bayarBox");
+    if (!uang || mundur || !root.Pembayaran) return box.classList.add("hidden");
+    box.classList.remove("hidden");
+    const P = root.Pembayaran;
+    const isi = $("bayarIsi");
+    if (P.lunas(uang)) {
+      isi.innerHTML = `<p class="flex items-center gap-2 rounded-md bg-ok-50 p-3 text-[15px] font-semibold text-ok-700"><span aria-hidden="true">${IKON_CENTANG}</span>Pembayaran biaya pendaftaran sudah lunas. Terima kasih.</p>`;
+      return;
+    }
+    const metode = /^(Tunai|Transfer)$/i.test(String(uang.metodePembayaran || "").trim()) ? String(uang.metodePembayaran).trim() : "";
+    const tombolMetode = P.METODE.map((m) => `<button type="button" data-metode="${m}" aria-pressed="${metode === m}" class="rounded-full px-5 py-2.5 text-[14.5px] font-semibold ${metode === m ? "bg-ink-900 text-white" : "shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand"}">${m === "Tunai" ? "Tunai di sekolah" : "Transfer bank"}</button>`).join("");
+    let isiMetode = `<p class="mt-3 text-[14.5px] text-ink-600">Pilih cara pembayaran. Kamu bisa mengubahnya sebelum lunas.</p>`;
+    if (metode === "Tunai") {
+      isiMetode = `<p class="mt-3 text-[14.5px] text-ink-600">Bayar langsung di sekolah (loket pendaftaran) pada jam layanan. Bawa bukti pendaftaran.</p>`;
+    } else if (metode === "Transfer") {
+      const rek = P.rekening(root.APP_CONFIG && root.APP_CONFIG.pembayaran);
+      const rekHtml = rek.length
+        ? rek.map((x, i) => `<div class="flex items-center justify-between gap-3 border border-hairline bg-sand px-4 py-3">
+              <div class="min-w-0"><p class="text-[13px] text-ink-500">${esc(x.bank)} · a.n. ${esc(x.atasNama)}</p><p class="font-mono text-[18px] font-semibold tracking-wide">${esc(x.nomor)}</p></div>
+              <button type="button" data-salin="${i}" class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-white">Salin</button>
+            </div>`).join("")
+        : `<p class="bg-warn-50 p-3 text-[14.5px] text-warn-700">Nomor rekening sekolah belum dipasang di halaman ini. Hubungi panitia lewat <a href="${esc(root.Pengaturan ? root.Pengaturan.waTautan("Halo panitia SPMB, mohon info nomor rekening untuk transfer biaya pendaftaran. NISN " + nisnFromEmail(user.email)) : "https://wa.me/628823212784")}" target="_blank" rel="noopener" class="font-semibold underline">WhatsApp</a>.</p>`;
+      const st = P.statusBukti(uang);
+      const [kelas, teks] = KOTAK_STATUS[st] || [];
+      const alasan = st === "Ditolak" && uang.catatanBukti && uang.catatanBukti !== "-" ? `<span class="mt-1 block font-normal">Alasan: ${esc(uang.catatanBukti)}. Silakan unggah bukti yang benar.</span>` : "";
+      const lihat = P.adaUrl(uang.buktiTransfer) ? `<a href="${esc(uang.buktiTransfer)}" target="_blank" rel="noopener" class="text-[13.5px] text-ink-600 underline hover:text-ink-900">Lihat bukti yang diunggah ↗</a>` : "";
+      isiMetode = `<div class="mt-3 space-y-2">${rekHtml}</div>
+        <ol class="mt-3 list-decimal space-y-1 pl-5 text-[14.5px] text-ink-600"><li>Transfer biaya pendaftaran ke rekening di atas.</li><li>Simpan bukti transfernya (foto atau tangkapan layar).</li><li>Unggah buktinya di bawah ini. Bagian keuangan akan memeriksa keasliannya.</li></ol>
+        ${kelas ? `<p class="mt-3 rounded-md p-3 text-[14.5px] font-semibold ${kelas}">${esc(teks)}${alasan}</p>` : ""}
+        <div class="mt-3 flex flex-wrap items-center gap-3 border-t border-hairline pt-3">
+          ${P.bolehUnggah(uang) ? `<button type="button" data-bukti class="rounded-full bg-ink-900 px-5 py-2.5 text-[14.5px] font-semibold text-white hover:opacity-90 disabled:opacity-60">${P.adaUrl(uang.buktiTransfer) ? "Ganti bukti transfer" : "Unggah bukti transfer"}</button>
+            <input type="file" data-bukti-kamera accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" />
+            <input type="file" data-bukti-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Bukti transfer" />` : ""}
+          ${lihat}
+        </div>`;
+    }
+    isi.innerHTML = `<div class="flex flex-wrap gap-2">${tombolMetode}</div>${isiMetode}`;
+    isi.querySelectorAll("[data-metode]").forEach((b) => b.addEventListener("click", () => ubahMetode(user, uang, b.dataset.metode)));
+    isi.querySelectorAll("[data-salin]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const x = P.rekening(root.APP_CONFIG.pembayaran)[Number(b.dataset.salin)];
+        try {
+          await root.navigator.clipboard.writeText(String(x.nomor).replace(/[^\d]/g, ""));
+          b.textContent = "Tersalin ✓";
+        } catch (_) {
+          b.textContent = "Salin manual";
+        }
+        setTimeout(() => (b.textContent = "Salin"), 2000);
+      }),
+    );
+    const tombol = isi.querySelector("[data-bukti]");
+    if (tombol) {
+      const target = isi.querySelector("[data-bukti-file]");
+      let proses = false;
+      if (root.PilihBerkas) root.PilihBerkas.pasang({ tombol, kamera: isi.querySelector("[data-bukti-kamera]"), target, saatProses: (on) => { proses = on; tombol.disabled = on; } });
+      else tombol.addEventListener("click", () => target.click());
+      target.addEventListener("change", () => {
+        const f = target.files && target.files[0];
+        if (f && !proses) unggahBukti(user, uang, f, tombol);
+      });
+    }
+  }
+
+  async function ubahMetode(user, uang, metode) {
+    const info = $("bayarMsg");
+    try {
+      await root.Sheetson.patchRow("Keuangan_Voucher", uang.rowIndex, { metodePembayaran: metode });
+      uang.metodePembayaran = metode;
+      info.className = "hidden";
+      isiBayar(uang, user, false);
+    } catch (e) {
+      msg(info, e.message || "Gagal menyimpan pilihan. Coba lagi.", false);
+    }
+  }
+
+  async function unggahBukti(user, uang, file, tombol) {
+    const info = $("bayarMsg");
+    const ext = file.name.split(".").pop().toLowerCase();
+    if (!ALLOWED_EXT.includes(ext)) return msg(info, "Bukti transfer harus berupa PDF, JPG, atau PNG.", false);
+    if (file.size > MAX_SIZE) return msg(info, "Ukuran berkas lebih dari 5 MB. Pilih berkas yang lebih kecil.", false);
+    tombol.disabled = true;
+    tombol.textContent = "Mengunggah…";
+    try {
+      const bucket = root.APP_CONFIG.supabase.bucketName;
+      const path = `siswa/${user.id}/bukti-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const up = await db().storage.from(bucket).upload(path, file);
+      if (up.error) throw new Error("Unggah gagal: " + up.error.message);
+      const url = db().storage.from(bucket).getPublicUrl(path).data.publicUrl;
+      const ubah = root.Pembayaran.perubahanUnggah(url, waktuSekarang());
+      await root.Sheetson.patchRow("Keuangan_Voucher", uang.rowIndex, ubah);
+      Object.assign(uang, ubah);
+      isiBayar(uang, user, false);
+      msg($("bayarMsg"), "✓ Bukti transfer terkirim. Bagian keuangan akan memeriksa keasliannya.", true);
+    } catch (e) {
+      msg(info, e.message || "Gagal mengunggah. Coba lagi.", false);
+      tombol.disabled = false;
+      tombol.textContent = "Coba lagi";
+    }
   }
 
   // Satu baris per jenis berkas: nama/tautan + tombol Unggah/Ganti (foto kamera atau pilih file)

@@ -1,0 +1,62 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const ctx = { window: {} };
+vm.createContext(ctx);
+vm.runInContext(readFileSync(new URL("../assets/js/umum/pembayaran.js", import.meta.url), "utf8"), ctx);
+const P = ctx.window.Pembayaran;
+const url = "https://x.supabase.co/storage/v1/object/public/berkas-spmb/siswa/u/bukti-1.jpg";
+
+test("statusBukti: tanpa bukti = Belum ada; ada bukti tanpa status = Menunggu verifikasi", () => {
+  assert.equal(P.statusBukti({}), "Belum ada");
+  assert.equal(P.statusBukti({ buktiTransfer: "-" }), "Belum ada");
+  assert.equal(P.statusBukti({ buktiTransfer: url }), "Menunggu verifikasi");
+  assert.equal(P.statusBukti({ buktiTransfer: url, statusBukti: "Terverifikasi" }), "Terverifikasi");
+  assert.equal(P.statusBukti({ buktiTransfer: url, statusBukti: "Ditolak" }), "Ditolak");
+  assert.equal(P.statusBukti({ buktiTransfer: url, statusBukti: "-" }), "Menunggu verifikasi");
+});
+
+test("perluDicek: hanya bukti yang menunggu verifikasi (dan belum lunas)", () => {
+  assert.equal(P.perluDicek({ buktiTransfer: url }), true);
+  assert.equal(P.perluDicek({ buktiTransfer: url, statusBukti: "Terverifikasi" }), false);
+  assert.equal(P.perluDicek({ buktiTransfer: url, statusBukti: "Ditolak" }), false);
+  assert.equal(P.perluDicek({}), false);
+});
+
+test("bolehUnggah: tidak bila sudah lunas atau bukti sudah terverifikasi", () => {
+  assert.equal(P.bolehUnggah({}), true);
+  assert.equal(P.bolehUnggah({ buktiTransfer: url, statusBukti: "Ditolak" }), true);
+  assert.equal(P.bolehUnggah({ buktiTransfer: url }), true); // boleh mengganti selama belum diputuskan
+  assert.equal(P.bolehUnggah({ buktiTransfer: url, statusBukti: "Terverifikasi" }), false);
+  assert.equal(P.bolehUnggah({ statusBiayaDaftar: "Lunas" }), false);
+});
+
+test("perubahanUnggah: bukti baru menunggu verifikasi dan metode jadi Transfer", () => {
+  const c = P.perubahanUnggah(url, "10-12-2026 09.30");
+  assert.deepEqual({ ...c }, { buktiTransfer: url, statusBukti: "Menunggu verifikasi", catatanBukti: "-", tglBukti: "10-12-2026 09.30", metodePembayaran: "Transfer" });
+});
+
+test("perubahanVerifikasi: tolak wajib beralasan; terverifikasi menghapus alasan", () => {
+  assert.deepEqual({ ...P.perubahanVerifikasi("Terverifikasi", "", "t") }, { statusBukti: "Terverifikasi", catatanBukti: "-", tglVerifikasiBukti: "t" });
+  assert.deepEqual({ ...P.perubahanVerifikasi("Ditolak", "  Nominal tidak sesuai ", "t") }, { statusBukti: "Ditolak", catatanBukti: "Nominal tidak sesuai", tglVerifikasiBukti: "t" });
+  assert.throws(() => P.perubahanVerifikasi("Ditolak", "  ", "t"), /alasan/i);
+  assert.throws(() => P.perubahanVerifikasi("Lunas", "x", "t"), /keputusan/i);
+});
+
+test("rekening: hanya yang lengkap (bank, nomor, atas nama) yang tampil", () => {
+  const r = P.rekening({ rekening: [{ bank: "BRI", nomor: "1234-01-000", atasNama: "SMK Tamansiswa" }, { bank: "BNI", nomor: "", atasNama: "x" }, null] });
+  assert.equal(r.length, 1);
+  assert.equal(r[0].bank, "BRI");
+  assert.deepEqual([...P.rekening({})], []);
+  assert.deepEqual([...P.rekening(undefined)], []);
+});
+
+test("peringatanLunas: Lunas lewat Transfer tanpa bukti terverifikasi diberi peringatan", () => {
+  assert.equal(P.peringatanLunas("Belum Bayar", { metodePembayaran: "Transfer" }), null);
+  assert.equal(P.peringatanLunas("Lunas", { metodePembayaran: "Tunai" }), null);
+  assert.match(P.peringatanLunas("Lunas", { metodePembayaran: "Transfer", buktiTransfer: url }).teks, /belum diverifikasi/i);
+  assert.equal(P.peringatanLunas("Lunas", { metodePembayaran: "Transfer", buktiTransfer: url, statusBukti: "Terverifikasi" }), null);
+  assert.match(P.peringatanLunas("Lunas", { metodePembayaran: "Transfer" }).teks, /belum ada bukti/i);
+});
