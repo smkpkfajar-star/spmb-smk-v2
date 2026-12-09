@@ -348,8 +348,8 @@
           if (!terisi.length) return `<span class="text-ink-500">Belum ada</span>`;
           petaBerkas.set(String(row.rowIndex), row);
           const ada = (id) => daftar.some((b) => b.id === id && b.url);
-          const lama = daftar.some((b) => b.lama && b.url) && !["ijazah", "skl", "kk", "kartuPelajar"].some(ada);
-          const teks = lama ? "1 berkas" : `${[ada("ijazah") || ada("skl"), ada("kk"), ada("kartuPelajar")].filter(Boolean).length}/3`;
+          const lama = daftar.some((b) => b.lama && b.url) && !Sheetson.JENIS_BERKAS.some((j) => ada(j.id));
+          const teks = lama ? "1 berkas" : `${Sheetson.JUMLAH_WAJIB - Sheetson.kurangBerkas(row).length}/${Sheetson.JUMLAH_WAJIB}`;
           return `<button type="button" data-berkas-row="${esc(row.rowIndex)}" class="rounded-full px-3 py-1 text-[13.5px] font-semibold text-brand-700 shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Berkas ${teks}</button>`;
         };
         // Pop-up berkas: tiap jenis punya Lihat dan Unduh
@@ -367,7 +367,7 @@
           const daftar = Sheetson.daftarBerkas(row);
           const ada = daftar.filter((b) => b.url);
           const ijazahAda = daftar.some((b) => (b.id === "ijazah" || b.id === "skl") && b.url);
-          const kurang = daftar.filter((b) => !b.url && (b.id === "kk" || b.id === "kartuPelajar" || (b.id === "ijazah" && !ijazahAda))).map((b) => (b.id === "ijazah" ? "Ijazah/SKL" : b.label));
+          const kurang = daftar.filter((b) => !b.url && (b.wajib || (b.id === "ijazah" && !ijazahAda))).map((b) => (b.id === "ijazah" ? "Ijazah/SKL" : b.label));
           AdminUI.openInfo({
             title: "Berkas pendaftar",
             subtitle: `${row.namaLengkap || ""} · ${row.noPendaftaran || ""}`,
@@ -531,7 +531,7 @@
           const daftar = Sheetson.daftarBerkas(row);
           if (!daftar.some((b) => b.url)) return `<span class="text-ink-500">Belum ada</span>`;
           const ijazahAda = daftar.some((b) => (b.id === "ijazah" || b.id === "skl") && b.url);
-          const baris = daftar.filter((b) => b.url || b.id === "kk" || b.id === "kartuPelajar" || (b.id === "ijazah" && !ijazahAda));
+          const baris = daftar.filter((b) => b.url || b.wajib || (b.id === "ijazah" && !ijazahAda));
           const item = (b) =>
             b.url
               ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="font-bold text-brand-700 underline">${esc(b.lama ? "Berkas lama" : b.label)}</a>`
@@ -655,7 +655,7 @@
           // Ijazah/SKL saling menggantikan: bila salah satu ada, yang lain tidak ditampilkan sebagai kurang.
           const daftar = Sheetson.daftarBerkas(row);
           const ada = (id) => daftar.some((b) => b.id === id && b.url);
-          const tampil = daftar.filter((b) => b.url || (b.id === "ijazah" && !ada("skl")) || (b.id === "skl" && !ada("ijazah") && false) || b.id === "kk" || b.id === "kartuPelajar");
+          const tampil = daftar.filter((b) => b.url || (b.id === "ijazah" && !ada("skl")) || (b.id === "skl" && !ada("ijazah") && false) || b.wajib);
           const kosong = daftar.filter((b) => b.url).length === 0;
           if (kosong) return `<span class="text-ink-500">Belum ada</span>`;
           return `<span class="flex flex-col gap-0.5">${tampil.filter((b) => b.id !== "skl" || b.url).map((b) => b.url
@@ -775,7 +775,7 @@
         const esc = Sheetson.escapeHtml;
 
         const links = (row) => {
-          // satu tautan per jenis berkas yang sudah terunggah (Ijazah, SKL, KK, Kartu Pelajar)
+          // satu tautan per jenis berkas yang sudah terunggah (Ijazah, SKL, KK, Akte, TKA, Pas Foto)
           const ada = Sheetson.daftarBerkas(row).filter((b) => b.url);
           if (!ada.length) return `<span class="text-ink-500">Belum ada</span>`;
           return ada.map((b) => `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="mr-2 inline-block font-bold text-brand-700 underline">${esc(b.lama ? "Berkas lama" : b.label)}</a>`).join("");

@@ -190,7 +190,7 @@
                 <span class="rounded-full bg-sand px-3 py-0.5 font-mono text-[12px] text-ink-600">opsional</span>
               </div>
               <h2 id="judul-3" class="heading mt-2 text-[26px]">Unggah berkas</h2>
-              <p class="mt-1 text-[15px] text-ink-600">Boleh dilewati, berkas bisa disusulkan dari halaman siswa. PDF/JPG/PNG, maks. 5 MB.</p>
+              <p class="mt-1 text-[15px] text-ink-600">Boleh dilewati. Kalau berkas belum lengkap, bisa disusulkan nanti lewat akun yang dibuat saat mendaftar (login dengan NISN di halaman siswa). PDF/JPG/PNG, maks. 5 MB.</p>
               <div class="mt-4 divide-y divide-hairline border-y border-hairline">
                 <div class="py-3" data-berkas="ijazah">
                   <div class="flex items-center gap-3">
@@ -219,13 +219,31 @@
                   <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Kartu Keluarga" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
-                <div class="py-3" data-berkas="kartuPelajar">
+                <div class="py-3" data-berkas="akte">
                   <div class="flex items-center gap-3">
-                    <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Kartu Pelajar</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Belum dipilih">Belum dipilih</span></span>
+                    <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Akte Kelahiran</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Belum dipilih">Belum dipilih</span></span>
                     <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
                   </div>
                   <input type="file" data-kamera accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" />
-                  <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Kartu Pelajar" />
+                  <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Akte Kelahiran" />
+                  <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
+                </div>
+                <div class="py-3" data-berkas="tka">
+                  <div class="flex items-center gap-3">
+                    <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Hasil TKA</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Belum dipilih">Belum dipilih</span></span>
+                    <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
+                  </div>
+                  <input type="file" data-kamera accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" />
+                  <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Hasil TKA" />
+                  <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
+                </div>
+                <div class="py-3" data-berkas="pasFoto">
+                  <div class="flex items-center gap-3">
+                    <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Pas Foto 3x4</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Foto berwarna, latar polos">Foto berwarna, latar polos</span></span>
+                    <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
+                  </div>
+                  <input type="file" data-kamera accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" />
+                  <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Pas Foto 3x4" />
                   <span class="field-error mt-1 hidden text-[13px] font-semibold text-red-600"></span>
                 </div>
               </div>

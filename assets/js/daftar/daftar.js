@@ -372,7 +372,7 @@ function initPasswordToggles() {
   });
 }
 
-// Empat jenis berkas (Ijazah, SKL, KK, Kartu Pelajar): tiap baris punya tombol Pilih (foto kamera / file)
+// Jenis berkas (Ijazah, SKL, KK, Akte Kelahiran, Hasil TKA, Pas Foto 3x4): tiap baris punya tombol Pilih (foto kamera / file)
 function barisBerkas() {
   return [...document.querySelectorAll("[data-berkas]")];
 }
@@ -1049,7 +1049,7 @@ async function sendDataToSheetson(config, data) {
     jurusan2:          data.jurusan2,
     namaBerkas:        data.namaBerkas,
     urlBerkas:         data.urlBerkas,
-    ...data.kolomBerkas, // urlIjazah / urlSkl / urlKk / urlKartuPelajar (hanya yang terunggah)
+    ...data.kolomBerkas, // urlIjazah / urlSkl / urlKk / urlAkte / urlTka / urlPasFoto (hanya yang terunggah)
     statusBerkas:      data.statusBerkas,
     catatanAdmin:      data.catatanAdmin,
     waOrtu:            data.waOrtu,

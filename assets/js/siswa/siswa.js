@@ -52,7 +52,7 @@
           ? ["bad", "Gagal terunggah, unggah ulang"]
           : /Ditolak/i.test(b)
             ? ["bad", "Ditolak, unggah ulang"]
-            : ["now", "Unggah ijazah/SKL, KK, kartu pelajar"];
+            : ["now", "Unggah ijazah/SKL, KK, akte, hasil TKA, pas foto"];
     const mundur = /^Mengundurkan Diri$/i.test(s);
     const sudahDiperiksa = /^(Diverifikasi|Diterima|Ditolak)$/i.test(s);
     const verif = mundur

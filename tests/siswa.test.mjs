@@ -126,12 +126,16 @@ test("berkas dipisah per jenis: daftarBerkas, statusBerkasDari, ringkasBerkas, s
   const { daftarBerkas, statusBerkasDari, ringkasBerkas } = ctx.window.Sheetson;
   const { statusBerkasTampil } = ctx.window.Siswa;
   const u = (n) => `https://x.supabase.co/storage/${n}.pdf`;
-  assert.deepEqual([...daftarBerkas({}).map((b) => b.id)], ["ijazah", "skl", "kk", "kartuPelajar"]);
+  assert.deepEqual([...daftarBerkas({}).map((b) => b.id)], ["ijazah", "skl", "kk", "akte", "tka", "pasFoto"]);
+  const lengkap = { urlKk: u("kk"), urlAkte: u("a"), urlTka: u("t"), urlPasFoto: u("p") };
   assert.equal(statusBerkasDari({}), "Belum Unggah");
   assert.equal(statusBerkasDari({ urlKk: u("kk") }), "Sebagian Unggah");
   assert.equal(statusBerkasDari({ urlIjazah: u("i"), urlKk: u("kk") }), "Sebagian Unggah");
-  assert.equal(statusBerkasDari({ urlIjazah: u("i"), urlKk: u("kk"), urlKartuPelajar: u("kp") }), "Sudah Unggah");
-  assert.equal(statusBerkasDari({ urlSkl: u("s"), urlKk: u("kk"), urlKartuPelajar: u("kp") }), "Sudah Unggah"); // SKL menggantikan ijazah
+  assert.equal(statusBerkasDari({ ...lengkap, urlIjazah: u("i") }), "Sudah Unggah");
+  assert.equal(statusBerkasDari({ ...lengkap, urlSkl: u("s") }), "Sudah Unggah"); // SKL menggantikan ijazah
+  assert.equal(statusBerkasDari({ ...lengkap }), "Sebagian Unggah"); // tanpa ijazah/SKL
+  assert.equal(statusBerkasDari({ urlIjazah: u("i"), urlKk: u("kk"), urlAkte: u("a"), urlTka: u("t") }), "Sebagian Unggah"); // tanpa pas foto
+  assert.equal(statusBerkasDari({ urlIjazah: u("i"), urlKk: u("kk"), urlKartuPelajar: u("kp") }), "Sebagian Unggah"); // kartu pelajar tidak dipakai lagi
   assert.equal(statusBerkasDari({ urlBerkas: u("lama"), namaBerkas: "kk.pdf" }), "Sudah Unggah"); // data lama: satu berkas
   assert.equal(ringkasBerkas({ urlIjazah: u("i"), urlKk: u("kk") }), "Ijazah, Kartu Keluarga");
   assert.equal(ringkasBerkas({ urlKk: "-" }), "");
@@ -139,4 +143,11 @@ test("berkas dipisah per jenis: daftarBerkas, statusBerkasDari, ringkasBerkas, s
   assert.equal(statusBerkasTampil({ statusBerkas: "Berkas Terverifikasi" }), "Berkas Terverifikasi");
   assert.equal(statusBerkasTampil({ statusBerkas: "Berkas Ditolak", urlKk: u("kk") }), "Berkas Ditolak");
   assert.equal(statusBerkasTampil({ statusBerkas: "Belum Unggah", urlKk: u("kk") }), "Sebagian Unggah");
+});
+
+test("kurangBerkas: daftar nama berkas wajib yang belum ada", () => {
+  const { kurangBerkas } = ctx.window.Sheetson;
+  const u = (n) => `https://x.supabase.co/storage/${n}.pdf`;
+  assert.deepEqual([...kurangBerkas({})], ["Ijazah/SKL", "Kartu Keluarga", "Akte Kelahiran", "Hasil TKA", "Pas Foto 3x4"]);
+  assert.deepEqual([...kurangBerkas({ urlSkl: u("s"), urlKk: u("k"), urlAkte: u("a"), urlTka: u("t"), urlPasFoto: u("p") })], []);
 });
