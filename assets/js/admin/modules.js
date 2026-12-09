@@ -771,12 +771,9 @@
             { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "fisik")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}</span>` },
             { label: "Tinggi / Berat", sortKey: "tinggiBadan", render: (r) => `${num(r.tinggiBadan, "cm")} / ${num(r.beratBadan, "kg")}` },
             { label: "Tato/Tindik", render: (r) => esc(r.tatoTindik || "-") },
-            {
-              label: "Kesehatan",
-              wrap: true,
-              render: (r) =>
-                `<span class="block">Buta warna: ${esc(ada(r.butaWarna) ? r.butaWarna : "-")}</span><span class="block">Tulang: ${esc(ada(r.masalahTulang) ? r.masalahTulang : "-")}</span><span class="block">Alergi: ${esc(ada(r.catatanAlergi) ? r.catatanAlergi : "-")}</span>`,
-            },
+            { label: "Buta warna", sortKey: "butaWarna", render: (r) => esc(ada(r.butaWarna) ? r.butaWarna : "-") },
+            { label: "Masalah tulang", sortKey: "masalahTulang", render: (r) => esc(ada(r.masalahTulang) ? r.masalahTulang : "-") },
+            { label: "Catatan alergi", wrap: true, render: (r) => esc(ada(r.catatanAlergi) ? r.catatanAlergi : "-") },
             { label: "Status tes", sortKey: "statusTesFisik", render: (r) => AdminUI.badge(r.statusTesFisik || "Belum Tes") },
             { label: "Seragam", sortKey: "ukuranSeragam", render: (r) => `<b>${esc(r.ukuranSeragam || "-")}</b>` + (r.tglUkurSeragam && r.tglUkurSeragam !== "-" ? `<br><span class="text-[13px] text-ink-500">${esc(r.tglUkurSeragam)}</span>` : "") },
             { label: "Catatan", wrap: true, render: (r) => esc(r.catatanTesFisik && r.catatanTesFisik !== "-" ? r.catatanTesFisik : "") },
