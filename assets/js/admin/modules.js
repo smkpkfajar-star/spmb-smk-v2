@@ -721,6 +721,16 @@
 
         const esc = Sheetson.escapeHtml;
         const num = (v, unit) => (Number(v) > 0 ? `${esc(v)} ${unit}` : "-");
+        // Pilihan kesehatan: nilai singkat disimpan di sheet, keterangan lengkap tampil di formulir
+        const BUTA_WARNA = ["-", "Normal", "Parsial", "Total"];
+        const BUTA_WARNA_LABEL = { "-": "Belum diperiksa", Normal: "Normal: tidak buta warna", Parsial: "Buta warna parsial: sulit membedakan sebagian warna (mis. merah-hijau)", Total: "Buta warna total: tidak dapat membedakan warna" };
+        const TULANG = ["-", "Tidak ada", "Skoliosis", "Kaki O/X", "Pernah patah tulang", "Lainnya"];
+        const TULANG_LABEL = { "-": "Belum diperiksa", "Tidak ada": "Tidak ada masalah tulang", Skoliosis: "Skoliosis: tulang belakang bengkok", "Kaki O/X": "Kaki O atau X", "Pernah patah tulang": "Pernah patah tulang / cedera berat", Lainnya: "Lainnya (jelaskan di kolom Catatan)" };
+        const ada = (v) => v && v !== "-";
+        const peringatanButaWarna = (nilai) =>
+          nilai === "Parsial" || nilai === "Total"
+            ? { nada: "akhir", teks: "Perhatikan jurusan pilihan siswa: TITL perlu membedakan warna kabel, DKV memadukan warna. Tulis pertimbangannya di Catatan." }
+            : null;
         const today = () => new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-");
 
         const hitung = (rows, field, value, fallback) => rows.filter((r) => (r[field] && r[field] !== "-" ? r[field] : fallback) === value).length;
@@ -742,11 +752,19 @@
             saringLengkap("fisik"),
             { id: "seragam", label: "Seragam", get: (r) => AdminUI.isi(r.ukuranSeragam, "Belum diukur"), options: ["Belum diukur", "S", "M", "L", "XL", "XXL"] },
             { id: "tato", label: "Tato/tindik", get: (r) => AdminUI.isi(r.tatoTindik, "Belum diisi"), options: ["Belum diisi", "Tidak Ada", "Ada"] },
+            { id: "buta", label: "Buta warna", get: (r) => AdminUI.isi(r.butaWarna, "Belum diperiksa"), options: ["Belum diperiksa", "Normal", "Parsial", "Total"] },
+            { id: "tulang", label: "Masalah tulang", get: (r) => AdminUI.isi(r.masalahTulang, "Belum diperiksa"), options: ["Belum diperiksa", ...TULANG.slice(1)] },
           ],
           columns: [
             { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "fisik")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}</span>` },
             { label: "Tinggi / Berat", sortKey: "tinggiBadan", render: (r) => `${num(r.tinggiBadan, "cm")} / ${num(r.beratBadan, "kg")}` },
             { label: "Tato/Tindik", render: (r) => esc(r.tatoTindik || "-") },
+            {
+              label: "Kesehatan",
+              wrap: true,
+              render: (r) =>
+                `<span class="block">Buta warna: ${esc(ada(r.butaWarna) ? r.butaWarna : "-")}</span><span class="block">Tulang: ${esc(ada(r.masalahTulang) ? r.masalahTulang : "-")}</span><span class="block">Alergi: ${esc(ada(r.catatanAlergi) ? r.catatanAlergi : "-")}</span>`,
+            },
             { label: "Status tes", sortKey: "statusTesFisik", render: (r) => AdminUI.badge(r.statusTesFisik || "Belum Tes") },
             { label: "Seragam", sortKey: "ukuranSeragam", render: (r) => `<b>${esc(r.ukuranSeragam || "-")}</b>` + (r.tglUkurSeragam && r.tglUkurSeragam !== "-" ? `<br><span class="text-[13px] text-ink-500">${esc(r.tglUkurSeragam)}</span>` : "") },
             { label: "Catatan", wrap: true, render: (r) => esc(r.catatanTesFisik && r.catatanTesFisik !== "-" ? r.catatanTesFisik : "") },
@@ -755,6 +773,9 @@
             { label: "Tinggi (cm)", get: (r) => r.tinggiBadan, angka: true },
             { label: "Berat (kg)", get: (r) => r.beratBadan, angka: true },
             { label: "Tato/tindik", get: (r) => r.tatoTindik },
+            { label: "Buta warna", get: (r) => r.butaWarna },
+            { label: "Masalah tulang", get: (r) => r.masalahTulang },
+            { label: "Catatan alergi", get: (r) => r.catatanAlergi },
             { label: "Status tes", get: (r) => AdminUI.isi(r.statusTesFisik, "Belum Tes") },
             { label: "Ukuran seragam", get: (r) => r.ukuranSeragam },
             { label: "Tgl ukur seragam", get: (r) => r.tglUkurSeragam },
@@ -765,6 +786,9 @@
             { name: "tinggiBadan", label: "Tinggi badan (cm)", type: "number" },
             { name: "beratBadan", label: "Berat badan (kg)", type: "number" },
             { name: "tatoTindik", label: "Tato / tindik", type: "select", options: ["-", "Tidak Ada", "Ada"] },
+            { name: "butaWarna", label: "Tes buta warna", type: "select", bawaan: "-", options: BUTA_WARNA, labels: BUTA_WARNA_LABEL, pastikan: true, peringatan: peringatanButaWarna },
+            { name: "masalahTulang", label: "Masalah tulang", type: "select", bawaan: "-", options: TULANG, labels: TULANG_LABEL, pastikan: true },
+            { name: "catatanAlergi", label: "Catatan alergi", type: "textarea", pastikan: true, help: "Tulis jenis alergi dan reaksinya (mis. alergi debu: bersin dan ruam; alergi obat: ...). Tulis \"Tidak ada\" bila tidak ada." },
             { name: "statusTesFisik", label: "Hasil tes fisik", type: "select", options: ["Belum Tes", "Lulus Tes", "Tidak Lulus"] },
             { name: "ukuranSeragam", label: "Ukuran seragam", type: "select", options: ["-", "S", "M", "L", "XL", "XXL"], help: "Tanggal ukur terisi otomatis saat ukuran diubah." },
             { name: "catatanTesFisik", label: "Catatan", type: "textarea" },
