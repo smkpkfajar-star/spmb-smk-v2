@@ -365,9 +365,13 @@
         // Pop-up berkas: pilih jenis di atas, pratinjau langsung di bawahnya, tombol Unduh / Buka di tab baru
         const bukaBerkas = (row) => {
           const daftar = Sheetson.daftarBerkas(row);
-          const ada = daftar.filter((b) => b.url);
+          const berkasAda = daftar.filter((b) => b.url);
+          // Bila ada 2 berkas atau lebih, tab pertama = semua berkas digabung jadi 1 file PDF (dibuat di peramban)
+          const ada = berkasAda.length > 1 && root.GabungBerkas ? [{ gabungan: true, label: "Semua berkas (1 file)" }, ...berkasAda] : berkasAda;
           const ijazahAda = daftar.some((b) => (b.id === "ijazah" || b.id === "skl") && b.url);
           const kurang = daftar.filter((b) => !b.url && (b.wajib || (b.id === "ijazah" && !ijazahAda))).map((b) => (b.id === "ijazah" ? "Ijazah/SKL" : b.label));
+          let blobUrl = null;
+          let giliran = 0;
           AdminUI.openInfo({
             title: "Berkas pendaftar",
             subtitle: `${row.namaLengkap || ""} · ${row.noPendaftaran || ""}`,
@@ -379,19 +383,44 @@
                 <a data-berkas-unduh href="#" download class="text-brand-700 underline">Unduh</a>
                 <a data-berkas-tab href="#" target="_blank" rel="noopener" class="text-brand-700 underline">Buka di tab baru</a>
               </div>
+              <p data-berkas-gagal class="mt-3 text-[13.5px] text-red-700"></p>
               ${kurang.length ? `<p class="mt-3 text-[13.5px] text-ink-500">Belum diunggah: ${esc(kurang.join(", "))}</p>` : ""}
             </div>`,
           });
           const ov = [...document.querySelectorAll("[data-admin-overlay]")].pop();
           const kotak = ov.querySelector("[data-berkas-kotak]");
-          const pilih = (i) => {
+          const pilih = async (i) => {
             const b = ada[i];
+            const saya = ++giliran;
             kotak.querySelectorAll("[data-berkas-pilih]").forEach((t, k) => {
-              t.textContent = jenisBerkas(ada[k]);
+              t.textContent = ada[k].gabungan ? ada[k].label : jenisBerkas(ada[k]);
               t.className = "rounded-full px-3.5 py-1.5 text-[14px] font-semibold " + (k === i ? "bg-ink-900 text-white" : "shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand");
             });
-            const jenis = jenisFile(b.url);
             const lihat = kotak.querySelector("[data-berkas-lihat]");
+            if (b.gabungan) {
+              lihat.innerHTML = `<p class="p-6 text-center text-[14.5px] text-ink-600">Menyiapkan satu file dari ${berkasAda.length} berkas…</p>`;
+              try {
+                if (!blobUrl) {
+                  const { bytes, gagal } = await root.GabungBerkas.gabung(berkasAda.map((x) => ({ label: jenisBerkas(x), url: x.url })));
+                  blobUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+                  kotak.dataset.gagal = gagal.join(", ");
+                }
+                if (saya !== giliran) return;
+                lihat.innerHTML = `<iframe src="${blobUrl}" title="Semua berkas" class="h-[65vh] w-full bg-white"></iframe>`;
+                const unduh = kotak.querySelector("[data-berkas-unduh]");
+                unduh.href = blobUrl;
+                unduh.setAttribute("download", root.GabungBerkas.namaGabungan(row.noPendaftaran));
+                kotak.querySelector("[data-berkas-tab]").href = blobUrl;
+                const info = kotak.querySelector("[data-berkas-gagal]");
+                info.textContent = kotak.dataset.gagal ? `Tidak ikut tergabung (gagal dibaca): ${kotak.dataset.gagal}` : "";
+              } catch (e) {
+                if (saya === giliran) lihat.innerHTML = `<p class="p-6 text-center text-[14.5px] text-red-700">${esc(e.message || "Gagal menggabungkan berkas.")}</p>`;
+              }
+              return;
+            }
+            kotak.querySelector("[data-berkas-gagal]").textContent = "";
+            kotak.querySelector("[data-berkas-unduh]").setAttribute("download", "");
+            const jenis = jenisFile(b.url);
             lihat.innerHTML =
               jenis === "gambar"
                 ? `<img src="${esc(b.url)}" alt="${esc(jenisBerkas(b))}" class="mx-auto max-h-[65vh] w-auto max-w-full object-contain" />`
@@ -413,373 +442,6 @@
           const row = tombol && petaBerkas.get(tombol.dataset.berkasRow);
           if (row) bukaBerkas(row);
         });
-        const toWa = (n) => {
-          const d = String(n || "").replace(/\D/g, "");
-          return d.startsWith("0") ? "62" + d.slice(1) : d.startsWith("62") ? d : d ? "62" + d : "";
-        };
-        function renderDobel(daftar) {
-          grupDobel = AdminUI.cariNomorDobel(daftar);
-          const $d = document.getElementById("dobelSlot");
-          if (!grupDobel.length) {
-            $d.innerHTML = "";
-            return;
-          }
-          const orangHtml = (g, r, i) => `
-            <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span class="min-w-0">
-                <b class="font-semibold">${esc(r.namaLengkap || "-")}</b>
-                <span class="text-[13px] text-ink-600"> · NISN ${esc(r.nisn || "-")} · ${esc(r.jurusan1 || "-")} · daftar ${esc(AdminUI.formatWaktu(r.createdAt))}</span>
-              </span>
-              ${
-                i === 0
-                  ? `<span class="rounded-full bg-white px-2.5 py-1 text-[12.5px] font-medium text-ink-600 shadow-[inset_0_0_0_1px_rgb(var(--hairline))]">daftar lebih dulu · tetap ${esc(g.nomor)}</span>`
-                  : bolehGanti
-                    ? `<button type="button" data-ganti="${esc(g.nomor)}|${esc(r.rowIndex)}" class="rounded-full bg-red-600 px-3.5 py-1.5 text-[13.5px] font-semibold text-white hover:bg-red-700">Beri nomor baru</button>`
-                    : `<span class="text-[12.5px] text-red-700">minta superadmin/verifikasi memberi nomor baru</span>`
-              }
-            </li>`;
-          $d.innerHTML = `
-            <section class="mt-6 rounded-lg border border-red-300 bg-red-50 p-4" role="alert" aria-labelledby="dobelJudul">
-              <h2 id="dobelJudul" class="flex items-center gap-2 text-[15px] font-semibold text-red-700">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-                Nomor pendaftaran dobel (${grupDobel.length})
-              </h2>
-              <p class="mt-1 text-[13.5px] text-ink-600">Pendaftar yang lebih dulu tetap memegang nomornya. Yang belakangan diberi nomor baru — otomatis diganti di keempat sheet, lalu kabari lewat WhatsApp.</p>
-              ${grupDobel
-                .map(
-                  (g) => `<div class="mt-3"><p class="font-mono text-[13px] font-medium">${esc(g.nomor)} · dipakai ${g.orang.length} pendaftar</p>
-                    <ul class="divide-y divide-red-200">${g.orang.map((r, i) => orangHtml(g, r, i)).join("")}</ul></div>`
-                )
-                .join("")}
-            </section>`;
-        }
-        async function beriNomorBaru(nomor, rowIndex, btn) {
-          const g = grupDobel.find((x) => x.nomor === nomor);
-          const orang = g && g.orang.find((r) => String(r.rowIndex) === String(rowIndex));
-          if (!orang) return;
-          if (!confirm(`Beri nomor baru untuk ${orang.namaLengkap}?\n\nNomor ${nomor} tetap dipegang ${g.orang[0].namaLengkap} (daftar lebih dulu).\nNomor baru otomatis diganti di keempat sheet.`)) return;
-          btn.disabled = true;
-          btn.textContent = "Memproses…";
-          try {
-            const semua = await Promise.all(SHEETS_NOMOR.map((s) => Sheetson.getRows(s, { fresh: true })));
-            const terpakai = [...new Set(semua.flatMap((rows) => rows.map((r) => String(r.noPendaftaran ?? "").trim()).filter((n) => n && n !== "-")))];
-            const { data: baru, error } = await AdminAuth.getClient().rpc("ganti_no_pendaftaran", {
-              p_nisn: String(orang.nisn ?? ""),
-              p_jurusan: orang.jurusan1,
-              p_terpakai: terpakai,
-            });
-            if (error) {
-              throw new Error(
-                /function|schema cache|not find/i.test(error.message)
-                  ? "Fungsi database belum terpasang. Jalankan ulang supabase/02-nomor-pendaftaran.sql di Supabase."
-                  : error.message
-              );
-            }
-            // urutan kemunculan orang ini di antara pemegang nomor yang sama (menurut baris Data_Pendaftar)
-            const urutanKe = semua[0]
-              .filter((r) => String(r.noPendaftaran ?? "").trim() === nomor)
-              .sort((a, b) => a.rowIndex - b.rowIndex)
-              .findIndex((r) => String(r.rowIndex) === String(orang.rowIndex));
-            AdminAuth.catat({
-              aksi: "Beri nomor baru",
-              modul: "Dashboard",
-              sasaran: `${orang.namaLengkap || ""} · NISN ${orang.nisn || "-"}`,
-              detail: { perubahan: [`No. pendaftaran: ${nomor} → ${baru}`] },
-            });
-            const terlewat = [];
-            for (let i = 0; i < SHEETS_NOMOR.length; i++) {
-              const row = AdminUI.barisMilik(semua[i], nomor, orang.namaLengkap, Math.max(urutanKe, 0));
-              if (row) await Sheetson.patchRow(SHEETS_NOMOR[i], row.rowIndex, { noPendaftaran: baru });
-              else terlewat.push(SHEETS_NOMOR[i]);
-            }
-            AdminUI.toast(
-              terlewat.length
-                ? `Nomor baru ${baru}. Periksa manual sheet: ${terlewat.join(", ")}`
-                : `${orang.namaLengkap}: nomor baru ${baru} (keempat sheet diperbarui)`,
-              terlewat.length ? "error" : "ok"
-            );
-            const wa = toWa(orang.waOrtu) || toWa(orang.whatsapp);
-            if (wa) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(AdminUI.pesanNomorBaru(orang.namaLengkap, nomor, baru))}`, "_blank", "noopener");
-            await loadDash(true);
-          } catch (e) {
-            btn.disabled = false;
-            btn.textContent = "Beri nomor baru";
-            AdminUI.toast(e.message, "error");
-          }
-        }
-        document.getElementById("dobelSlot").addEventListener("click", (e) => {
-          const b = e.target.closest("button[data-ganti]");
-          if (!b) return;
-          const [nomor, rowIndex] = b.dataset.ganti.split("|");
-          beriNomorBaru(nomor, rowIndex, b);
-        });
-
-        loadDash();
-
-      },
-    },
-    "verifikasi": {
-      title: 'Verifikasi Berkas',
-      roles: ["verifikasi"],
-      async mount(app, profile) {
-
-        const esc = Sheetson.escapeHtml;
-
-        const links = (row) => {
-          // Satu tautan per jenis yang sudah terunggah; yang belum ada tampil abu-abu agar kekurangan langsung terlihat.
-          // Ijazah/SKL saling menggantikan: bila salah satu ada, yang lain tidak ditampilkan sebagai kurang.
-          const daftar = Sheetson.daftarBerkas(row);
-          if (!daftar.some((b) => b.url)) return `<span class="text-ink-500">Belum ada</span>`;
-          const ijazahAda = daftar.some((b) => (b.id === "ijazah" || b.id === "skl") && b.url);
-          const baris = daftar.filter((b) => b.url || b.wajib || (b.id === "ijazah" && !ijazahAda));
-          const item = (b) =>
-            b.url
-              ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="font-bold text-brand-700 underline">${esc(b.lama ? "Berkas lama" : b.label)}</a>`
-              : `<span class="text-ink-500">${esc(b.id === "ijazah" ? "Ijazah/SKL" : b.label)} belum</span>`;
-          return `<span class="flex flex-col gap-0.5">${baris.map(item).join("")}</span>`;
-        };
-        const toWa = (n) => {
-          const d = String(n || "").replace(/\D/g, "");
-          return d.startsWith("0") ? "62" + d.slice(1) : d.startsWith("62") ? d : d ? "62" + d : "";
-        };
-        function renderDobel(daftar) {
-          grupDobel = AdminUI.cariNomorDobel(daftar);
-          const $d = document.getElementById("dobelSlot");
-          if (!grupDobel.length) {
-            $d.innerHTML = "";
-            return;
-          }
-          const orangHtml = (g, r, i) => `
-            <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span class="min-w-0">
-                <b class="font-semibold">${esc(r.namaLengkap || "-")}</b>
-                <span class="text-[13px] text-ink-600"> · NISN ${esc(r.nisn || "-")} · ${esc(r.jurusan1 || "-")} · daftar ${esc(AdminUI.formatWaktu(r.createdAt))}</span>
-              </span>
-              ${
-                i === 0
-                  ? `<span class="rounded-full bg-white px-2.5 py-1 text-[12.5px] font-medium text-ink-600 shadow-[inset_0_0_0_1px_rgb(var(--hairline))]">daftar lebih dulu · tetap ${esc(g.nomor)}</span>`
-                  : bolehGanti
-                    ? `<button type="button" data-ganti="${esc(g.nomor)}|${esc(r.rowIndex)}" class="rounded-full bg-red-600 px-3.5 py-1.5 text-[13.5px] font-semibold text-white hover:bg-red-700">Beri nomor baru</button>`
-                    : `<span class="text-[12.5px] text-red-700">minta superadmin/verifikasi memberi nomor baru</span>`
-              }
-            </li>`;
-          $d.innerHTML = `
-            <section class="mt-6 rounded-lg border border-red-300 bg-red-50 p-4" role="alert" aria-labelledby="dobelJudul">
-              <h2 id="dobelJudul" class="flex items-center gap-2 text-[15px] font-semibold text-red-700">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-                Nomor pendaftaran dobel (${grupDobel.length})
-              </h2>
-              <p class="mt-1 text-[13.5px] text-ink-600">Pendaftar yang lebih dulu tetap memegang nomornya. Yang belakangan diberi nomor baru — otomatis diganti di keempat sheet, lalu kabari lewat WhatsApp.</p>
-              ${grupDobel
-                .map(
-                  (g) => `<div class="mt-3"><p class="font-mono text-[13px] font-medium">${esc(g.nomor)} · dipakai ${g.orang.length} pendaftar</p>
-                    <ul class="divide-y divide-red-200">${g.orang.map((r, i) => orangHtml(g, r, i)).join("")}</ul></div>`
-                )
-                .join("")}
-            </section>`;
-        }
-        async function beriNomorBaru(nomor, rowIndex, btn) {
-          const g = grupDobel.find((x) => x.nomor === nomor);
-          const orang = g && g.orang.find((r) => String(r.rowIndex) === String(rowIndex));
-          if (!orang) return;
-          if (!confirm(`Beri nomor baru untuk ${orang.namaLengkap}?\n\nNomor ${nomor} tetap dipegang ${g.orang[0].namaLengkap} (daftar lebih dulu).\nNomor baru otomatis diganti di keempat sheet.`)) return;
-          btn.disabled = true;
-          btn.textContent = "Memproses…";
-          try {
-            const semua = await Promise.all(SHEETS_NOMOR.map((s) => Sheetson.getRows(s, { fresh: true })));
-            const terpakai = [...new Set(semua.flatMap((rows) => rows.map((r) => String(r.noPendaftaran ?? "").trim()).filter((n) => n && n !== "-")))];
-            const { data: baru, error } = await AdminAuth.getClient().rpc("ganti_no_pendaftaran", {
-              p_nisn: String(orang.nisn ?? ""),
-              p_jurusan: orang.jurusan1,
-              p_terpakai: terpakai,
-            });
-            if (error) {
-              throw new Error(
-                /function|schema cache|not find/i.test(error.message)
-                  ? "Fungsi database belum terpasang. Jalankan ulang supabase/02-nomor-pendaftaran.sql di Supabase."
-                  : error.message
-              );
-            }
-            // urutan kemunculan orang ini di antara pemegang nomor yang sama (menurut baris Data_Pendaftar)
-            const urutanKe = semua[0]
-              .filter((r) => String(r.noPendaftaran ?? "").trim() === nomor)
-              .sort((a, b) => a.rowIndex - b.rowIndex)
-              .findIndex((r) => String(r.rowIndex) === String(orang.rowIndex));
-            AdminAuth.catat({
-              aksi: "Beri nomor baru",
-              modul: "Dashboard",
-              sasaran: `${orang.namaLengkap || ""} · NISN ${orang.nisn || "-"}`,
-              detail: { perubahan: [`No. pendaftaran: ${nomor} → ${baru}`] },
-            });
-            const terlewat = [];
-            for (let i = 0; i < SHEETS_NOMOR.length; i++) {
-              const row = AdminUI.barisMilik(semua[i], nomor, orang.namaLengkap, Math.max(urutanKe, 0));
-              if (row) await Sheetson.patchRow(SHEETS_NOMOR[i], row.rowIndex, { noPendaftaran: baru });
-              else terlewat.push(SHEETS_NOMOR[i]);
-            }
-            AdminUI.toast(
-              terlewat.length
-                ? `Nomor baru ${baru}. Periksa manual sheet: ${terlewat.join(", ")}`
-                : `${orang.namaLengkap}: nomor baru ${baru} (keempat sheet diperbarui)`,
-              terlewat.length ? "error" : "ok"
-            );
-            const wa = toWa(orang.waOrtu) || toWa(orang.whatsapp);
-            if (wa) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(AdminUI.pesanNomorBaru(orang.namaLengkap, nomor, baru))}`, "_blank", "noopener");
-            await loadDash(true);
-          } catch (e) {
-            btn.disabled = false;
-            btn.textContent = "Beri nomor baru";
-            AdminUI.toast(e.message, "error");
-          }
-        }
-        document.getElementById("dobelSlot").addEventListener("click", (e) => {
-          const b = e.target.closest("button[data-ganti]");
-          if (!b) return;
-          const [nomor, rowIndex] = b.dataset.ganti.split("|");
-          beriNomorBaru(nomor, rowIndex, b);
-        });
-
-        loadDash();
-
-      },
-    },
-    "verifikasi": {
-      title: 'Verifikasi Berkas',
-      roles: ["verifikasi"],
-      async mount(app, profile) {
-
-        const esc = Sheetson.escapeHtml;
-
-        const links = (row) => {
-          // Satu tautan per jenis yang sudah terunggah; yang belum ada tampil abu-abu agar kekurangan langsung terlihat.
-          // Ijazah/SKL saling menggantikan: bila salah satu ada, yang lain tidak ditampilkan sebagai kurang.
-          const daftar = Sheetson.daftarBerkas(row);
-          const ada = (id) => daftar.some((b) => b.id === id && b.url);
-          const tampil = daftar.filter((b) => b.url || (b.id === "ijazah" && !ada("skl")) || (b.id === "skl" && !ada("ijazah") && false) || b.wajib);
-          const kosong = daftar.filter((b) => b.url).length === 0;
-          if (kosong) return `<span class="text-ink-500">Belum ada</span>`;
-          return `<span class="flex flex-col gap-0.5">${tampil.filter((b) => b.id !== "skl" || b.url).map((b) => b.url
-            ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="font-bold text-brand-700 underline">${esc(b.lama ? "Berkas lama" : b.label)}</a>`
-            : `<span class="text-ink-500">${esc(b.id === "ijazah" ? "Ijazah/SKL belum" : b.label + " belum")}</span>`).join("")}</span>`;
-        };
-        const toWa = (n) => {
-          const d = String(n || "").replace(/\D/g, "");
-          return d.startsWith("0") ? "62" + d.slice(1) : d.startsWith("62") ? d : d ? "62" + d : "";
-        };
-        function renderDobel(daftar) {
-          grupDobel = AdminUI.cariNomorDobel(daftar);
-          const $d = document.getElementById("dobelSlot");
-          if (!grupDobel.length) {
-            $d.innerHTML = "";
-            return;
-          }
-          const orangHtml = (g, r, i) => `
-            <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span class="min-w-0">
-                <b class="font-semibold">${esc(r.namaLengkap || "-")}</b>
-                <span class="text-[13px] text-ink-600"> · NISN ${esc(r.nisn || "-")} · ${esc(r.jurusan1 || "-")} · daftar ${esc(AdminUI.formatWaktu(r.createdAt))}</span>
-              </span>
-              ${
-                i === 0
-                  ? `<span class="rounded-full bg-white px-2.5 py-1 text-[12.5px] font-medium text-ink-600 shadow-[inset_0_0_0_1px_rgb(var(--hairline))]">daftar lebih dulu · tetap ${esc(g.nomor)}</span>`
-                  : bolehGanti
-                    ? `<button type="button" data-ganti="${esc(g.nomor)}|${esc(r.rowIndex)}" class="rounded-full bg-red-600 px-3.5 py-1.5 text-[13.5px] font-semibold text-white hover:bg-red-700">Beri nomor baru</button>`
-                    : `<span class="text-[12.5px] text-red-700">minta superadmin/verifikasi memberi nomor baru</span>`
-              }
-            </li>`;
-          $d.innerHTML = `
-            <section class="mt-6 rounded-lg border border-red-300 bg-red-50 p-4" role="alert" aria-labelledby="dobelJudul">
-              <h2 id="dobelJudul" class="flex items-center gap-2 text-[15px] font-semibold text-red-700">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-                Nomor pendaftaran dobel (${grupDobel.length})
-              </h2>
-              <p class="mt-1 text-[13.5px] text-ink-600">Pendaftar yang lebih dulu tetap memegang nomornya. Yang belakangan diberi nomor baru — otomatis diganti di keempat sheet, lalu kabari lewat WhatsApp.</p>
-              ${grupDobel
-                .map(
-                  (g) => `<div class="mt-3"><p class="font-mono text-[13px] font-medium">${esc(g.nomor)} · dipakai ${g.orang.length} pendaftar</p>
-                    <ul class="divide-y divide-red-200">${g.orang.map((r, i) => orangHtml(g, r, i)).join("")}</ul></div>`
-                )
-                .join("")}
-            </section>`;
-        }
-        async function beriNomorBaru(nomor, rowIndex, btn) {
-          const g = grupDobel.find((x) => x.nomor === nomor);
-          const orang = g && g.orang.find((r) => String(r.rowIndex) === String(rowIndex));
-          if (!orang) return;
-          if (!confirm(`Beri nomor baru untuk ${orang.namaLengkap}?\n\nNomor ${nomor} tetap dipegang ${g.orang[0].namaLengkap} (daftar lebih dulu).\nNomor baru otomatis diganti di keempat sheet.`)) return;
-          btn.disabled = true;
-          btn.textContent = "Memproses…";
-          try {
-            const semua = await Promise.all(SHEETS_NOMOR.map((s) => Sheetson.getRows(s, { fresh: true })));
-            const terpakai = [...new Set(semua.flatMap((rows) => rows.map((r) => String(r.noPendaftaran ?? "").trim()).filter((n) => n && n !== "-")))];
-            const { data: baru, error } = await AdminAuth.getClient().rpc("ganti_no_pendaftaran", {
-              p_nisn: String(orang.nisn ?? ""),
-              p_jurusan: orang.jurusan1,
-              p_terpakai: terpakai,
-            });
-            if (error) {
-              throw new Error(
-                /function|schema cache|not find/i.test(error.message)
-                  ? "Fungsi database belum terpasang. Jalankan ulang supabase/02-nomor-pendaftaran.sql di Supabase."
-                  : error.message
-              );
-            }
-            // urutan kemunculan orang ini di antara pemegang nomor yang sama (menurut baris Data_Pendaftar)
-            const urutanKe = semua[0]
-              .filter((r) => String(r.noPendaftaran ?? "").trim() === nomor)
-              .sort((a, b) => a.rowIndex - b.rowIndex)
-              .findIndex((r) => String(r.rowIndex) === String(orang.rowIndex));
-            AdminAuth.catat({
-              aksi: "Beri nomor baru",
-              modul: "Dashboard",
-              sasaran: `${orang.namaLengkap || ""} · NISN ${orang.nisn || "-"}`,
-              detail: { perubahan: [`No. pendaftaran: ${nomor} → ${baru}`] },
-            });
-            const terlewat = [];
-            for (let i = 0; i < SHEETS_NOMOR.length; i++) {
-              const row = AdminUI.barisMilik(semua[i], nomor, orang.namaLengkap, Math.max(urutanKe, 0));
-              if (row) await Sheetson.patchRow(SHEETS_NOMOR[i], row.rowIndex, { noPendaftaran: baru });
-              else terlewat.push(SHEETS_NOMOR[i]);
-            }
-            AdminUI.toast(
-              terlewat.length
-                ? `Nomor baru ${baru}. Periksa manual sheet: ${terlewat.join(", ")}`
-                : `${orang.namaLengkap}: nomor baru ${baru} (keempat sheet diperbarui)`,
-              terlewat.length ? "error" : "ok"
-            );
-            const wa = toWa(orang.waOrtu) || toWa(orang.whatsapp);
-            if (wa) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(AdminUI.pesanNomorBaru(orang.namaLengkap, nomor, baru))}`, "_blank", "noopener");
-            await loadDash(true);
-          } catch (e) {
-            btn.disabled = false;
-            btn.textContent = "Beri nomor baru";
-            AdminUI.toast(e.message, "error");
-          }
-        }
-        document.getElementById("dobelSlot").addEventListener("click", (e) => {
-          const b = e.target.closest("button[data-ganti]");
-          if (!b) return;
-          const [nomor, rowIndex] = b.dataset.ganti.split("|");
-          beriNomorBaru(nomor, rowIndex, b);
-        });
-
-        loadDash();
-
-      },
-    },
-    "verifikasi": {
-      title: 'Verifikasi Berkas',
-      roles: ["verifikasi"],
-      async mount(app, profile) {
-
-        const esc = Sheetson.escapeHtml;
-
-        const links = (row) => {
-          // satu tautan per jenis berkas yang sudah terunggah (Ijazah, SKL, KK, Akte, TKA, Pas Foto)
-          const ada = Sheetson.daftarBerkas(row).filter((b) => b.url);
-          if (!ada.length) return `<span class="text-ink-500">Belum ada</span>`;
-          return ada.map((b) => `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="mr-2 inline-block font-bold text-brand-700 underline">${esc(b.lama ? "Berkas lama" : b.label)}</a>`).join("");
-        };
         const toWa = (n) => {
           const d = String(n || "").replace(/\D/g, "");
           return d.startsWith("0") ? "62" + d.slice(1) : d.startsWith("62") ? d : d ? "62" + d : "";
