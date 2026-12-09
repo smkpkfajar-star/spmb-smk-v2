@@ -3,7 +3,7 @@
    (pelengkap utility Tailwind, bukan pengganti)
    ============================================================ */
 
-/* ---------- Warna tema (R G B). Terang di :root, gelap di html.dark ---------- */
+/* ---------- Warna tema (R G B) ---------- */
 :root {
   --cream: 255 255 255; --kartu: 255 255 255; --sand: 245 245 245;
   --hairline: 229 231 235; --line: 115 115 115; --garis-tombol: 212 212 212;
@@ -14,34 +14,9 @@
   --teks-ok: 22 82 58; --teks-info: 3 105 161; --teks-warn: 138 90 0;
   --surface: 7 23 15; --putih: 255 255 255;
 }
-html.dark {
-  color-scheme: dark;
-  --cream: 10 10 11; --kartu: 22 22 25; --sand: 34 34 38;
-  --hairline: 44 44 50; --line: 112 112 120; --garis-tombol: 66 66 74;
-  --ink-900: 237 237 237; --ink-600: 180 180 186; --ink-500: 152 152 158; --ink-300: 104 104 110;
-  --brand-50: 26 26 29; --brand-100: 34 34 38; --brand-600: 237 237 237; --brand-700: 255 255 255;
-  --pink-50: 52 18 38; --pink-100: 68 22 48; --pink-200: 112 36 80; --pink-600: 244 114 182;
-  --ok-50: 16 44 29; --info-50: 12 38 54; --warn-50: 48 36 6;
-  --teks-ok: 74 222 128; --teks-info: 125 211 252; --teks-warn: 252 211 77;
-  --surface: 14 32 22;
-}
-/* Tombol hitam berubah terang di mode gelap → tulisan putih di atasnya ikut gelap */
-html.dark .bg-ink-900, html.dark .bg-brand-600, html.dark .bg-brand-700,
-html.dark .hover\:bg-brand-700:hover, html.dark .aria-selected\:bg-ink-900[aria-selected="true"] { --putih: 17 17 17; }
-/* Warna bawaan Tailwind yang tidak lewat variabel */
-html.dark .bg-red-50 { background-color: #2A1111; }
-html.dark .text-red-600, html.dark .text-red-700 { color: #F87171; }
-html.dark .border-red-300 { border-color: #7F1D1D; }
-html.dark .divide-red-200 > :not([hidden]) ~ :not([hidden]) { border-color: #5B1A1A; }
-html.dark .bg-surface .bg-white\/25 { background-color: rgb(255 255 255 / .25); }
 /* Tombol bunyi (admin): ikon sesuai keadaan */
 [data-bunyi] .ikon-bunyi-nyala, [data-bunyi][aria-pressed="true"] .ikon-bunyi-mati { display: none; }
 [data-bunyi][aria-pressed="true"] .ikon-bunyi-nyala { display: block; }
-/* Tombol tema: ikon bulan (terang) / matahari (gelap) */
-.ikon-matahari { display: none; }
-html.dark .ikon-matahari { display: block; }
-html.dark .ikon-bulan { display: none; }
-
 html { scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
 body {
   font-family: "Geist", system-ui, -apple-system, sans-serif;

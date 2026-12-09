@@ -3,10 +3,9 @@
 // Gaya mengikuti design.md (referensi rpl.tamsis.site), dengan penyesuaian keterbacaan:
 // lihat docs/superpowers/specs/2026-11-22-gaya-rpl-design.md
 tailwind.config = {
-  darkMode: "class",
   theme: {
     extend: {
-      // Warna lewat variabel CSS (style.css: :root = terang, html.dark = gelap)
+      // Warna lewat variabel CSS (style.css)
       colors: {
         cream: "rgb(var(--cream) / <alpha-value>)", // kanvas
         sand: "rgb(var(--sand) / <alpha-value>)", // permukaan lembut (tab, kepala tabel)

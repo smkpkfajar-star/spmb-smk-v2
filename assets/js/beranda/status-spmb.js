@@ -76,50 +76,83 @@
     document.head.appendChild(g);
   }
 
-  // Satu kartu per jurusan: kode + sisa kursi, lalu batang terisi. Semua teks lewat textContent.
-  function barisGrafik(k) {
+  // Warna khas tiap jurusan (dipakai pada cincin & aksen kartu)
+  const WARNA_JURUSAN = { DKV: "#38BDF8", RPL: "#4ADE80", TITL: "#FBBF24", TKR: "#C4B5FD", TSM: "#FB7185" };
+  const TEKS_STATUS = { ok: "Masih lega", wait: "Segera habis", bad: "Penuh" };
+  const SVG = "http://www.w3.org/2000/svg";
+  const KELILING = 2 * Math.PI * 26;
+
+  // Satu kartu per jurusan: cincin persen terisi, angka sisa kursi, status. Semua teks lewat textContent.
+  function barisGrafik(k, terlaris) {
     const sisa = k.kuota - k.terisi;
+    const warna = WARNA_JURUSAN[k.jurusan] || "#FFFFFF";
     const li = document.createElement("li");
-    li.className = "rounded-xl bg-white/5 p-4 ring-1 ring-white/10";
+    li.className = "relative overflow-hidden rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-white/15";
+    li.style.boxShadow = `inset 0 3px 0 ${warna}`;
     li.title = `${k.nama || k.jurusan}: ${k.terisi} dari ${k.kuota} kursi terisi`;
 
-    const kode = document.createElement("p");
-    kode.className = "font-mono text-[13px] font-semibold text-white/70";
+    const atas = document.createElement("div");
+    atas.className = "flex items-center justify-between gap-2";
+    const kode = document.createElement("span");
+    kode.className = "rounded-full px-2.5 py-0.5 font-mono text-[12.5px] font-bold text-[#0B2E22]";
+    kode.style.backgroundColor = warna;
     kode.textContent = k.jurusan;
-
-    const label = document.createElement("p");
-    label.className = "mt-1 flex items-baseline gap-1.5";
-    const angka = document.createElement("span");
-    const ket = document.createElement("span");
-    ket.className = "text-[13px] text-white/60";
-    if (sisa > 0) {
-      angka.className = "text-[28px] font-semibold leading-none" + (k.nada === "wait" ? " text-gold-400" : "");
-      angka.textContent = String(sisa);
-      ket.textContent = k.nada === "wait" ? "kursi tersisa, segera!" : "kursi tersisa";
-      if (k.nada === "wait") label.classList.add("kq-denyut", "origin-left");
-    } else {
-      angka.className = "text-[24px] font-semibold leading-none text-red-400";
-      angka.textContent = "PENUH";
+    atas.appendChild(kode);
+    if (terlaris) {
+      const hot = document.createElement("span");
+      hot.className = "text-[11.5px] font-semibold text-gold-400";
+      hot.textContent = "🔥 Paling diminati";
+      atas.appendChild(hot);
     }
-    label.append(angka, ket);
 
-    const jalur = document.createElement("div");
-    jalur.className = "mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/15";
-    jalur.setAttribute("role", "img");
-    jalur.setAttribute("aria-label", `${k.jurusan}: ${k.terisi} dari ${k.kuota} kursi terisi`);
-    const batang = document.createElement("div");
-    batang.className = `h-full rounded-full${k.nada === "bad" ? "" : " kq-bar"}${k.nada === "wait" ? " kq-strip" : ""}`;
-    batang.style.backgroundColor = WARNA_BATANG[k.nada];
-    batang.style.width = tanpaGerak() ? `${k.persen}%` : "0%";
-    batang.style.transition = tanpaGerak() ? "none" : "width .9s cubic-bezier(.2,.8,.2,1)";
-    jalur.appendChild(batang);
+    const tengah = document.createElement("div");
+    tengah.className = "mt-3 flex items-center gap-3";
+    const cincin = document.createElementNS(SVG, "svg");
+    cincin.setAttribute("viewBox", "0 0 64 64");
+    cincin.setAttribute("class", "h-16 w-16 shrink-0 -rotate-90");
+    cincin.setAttribute("role", "img");
+    cincin.setAttribute("aria-label", `${k.jurusan}: ${k.terisi} dari ${k.kuota} kursi terisi`);
+    const dasar = document.createElementNS(SVG, "circle");
+    const isi = document.createElementNS(SVG, "circle");
+    for (const c of [dasar, isi]) {
+      c.setAttribute("cx", "32");
+      c.setAttribute("cy", "32");
+      c.setAttribute("r", "26");
+      c.setAttribute("fill", "none");
+      c.setAttribute("stroke-width", "8");
+    }
+    dasar.setAttribute("stroke", "rgba(255,255,255,.18)");
+    isi.setAttribute("stroke", k.nada === "bad" ? "#F87171" : warna);
+    isi.setAttribute("stroke-linecap", "round");
+    isi.setAttribute("stroke-dasharray", String(KELILING));
+    const target = KELILING * (1 - Math.min(100, Math.max(0, k.persen)) / 100);
+    isi.setAttribute("stroke-dashoffset", String(tanpaGerak() ? target : KELILING));
+    isi.style.transition = tanpaGerak() ? "none" : "stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)";
+    cincin.append(dasar, isi);
 
-    const info = document.createElement("p");
-    info.className = "mt-1.5 text-[12px] text-white/50";
-    info.textContent = `${k.terisi} dari ${k.kuota} terisi`;
+    const angka = document.createElement("div");
+    angka.className = "min-w-0";
+    const besar = document.createElement("p");
+    besar.className = "text-[30px] font-semibold leading-none" + (k.nada === "wait" ? " text-gold-400" : k.nada === "bad" ? " text-red-300" : "");
+    besar.textContent = sisa > 0 ? String(sisa) : "0";
+    const ket = document.createElement("p");
+    ket.className = "mt-1 text-[12.5px] text-white/70";
+    ket.textContent = sisa > 0 ? "kursi tersisa" : "kursi habis";
+    angka.append(besar, ket);
+    tengah.append(cincin, angka);
 
-    li.append(kode, label, jalur, info);
-    return { li, mulai: () => (batang.style.width = `${k.persen}%`) };
+    const bawah = document.createElement("div");
+    bawah.className = "mt-3 flex items-center justify-between gap-2 text-[12px]";
+    const chip = document.createElement("span");
+    chip.className = "whitespace-nowrap rounded-full px-2.5 py-0.5 font-semibold" + (k.nada === "wait" ? " kq-denyut bg-gold-500/25 text-gold-400" : k.nada === "bad" ? " bg-red-400/20 text-red-300" : " bg-white/15 text-white");
+    chip.textContent = sisa > 0 ? TEKS_STATUS[k.nada] || "Tersedia" : "Penuh";
+    const info = document.createElement("span");
+    info.className = "hidden whitespace-nowrap text-white/60 sm:inline";
+    info.textContent = `${k.persen}% terisi`;
+    bawah.append(chip, info);
+
+    li.append(atas, tengah, bawah);
+    return { li, mulai: () => isi.setAttribute("stroke-dashoffset", String(target)) };
   }
 
   // Buang kerangka berkilau (shimmer) yang tampil selagi data kuota dimuat
@@ -139,7 +172,9 @@
     hapusKerangkaKuota();
     if (!ringkas.length) return; // belum ada kuota (atau gagal dimuat) → panel tetap tersembunyi
     pasangGayaKuota();
-    const baris = ringkas.map(barisGrafik);
+    const buka = ringkas.filter((k) => k.kuota - k.terisi > 0 && k.persen >= 50);
+    const laris = buka.length ? buka.reduce((a, b) => (b.persen > a.persen ? b : a)) : null;
+    const baris = ringkas.map((k) => barisGrafik(k, k === laris));
     baris.forEach((b) => grafik.appendChild(b.li));
     const desak = root.Pengaturan.kalimatDesak(ringkas);
     const $desak = document.getElementById("kuotaDesak");
