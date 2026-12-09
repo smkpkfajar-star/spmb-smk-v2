@@ -871,8 +871,8 @@
 
         const esc = Sheetson.escapeHtml;
         const rupiah = (v) => {
-          const n = Number(v);
-          return Number.isFinite(n) && n > 0 ? "Rp " + n.toLocaleString("id-ID") : "-";
+          const n = AdminUI.nilaiRupiah(v);
+          return n ? "Rp " + n.toLocaleString("id-ID") : "-";
         };
 
         const hitung = (rows, field, value, fallback) => rows.filter((r) => (r[field] && r[field] !== "-" ? r[field] : fallback) === value).length;
@@ -881,6 +881,7 @@
           lintas: lintasUntuk("keuangan"),
           divisiLain: (r) => isiDivisiLain(r, "keuangan"),
           stats: (rows) => [
+            { label: "uang masuk", value: "Rp " + rows.reduce((n, r) => n + AdminUI.nilaiRupiah(r.nominalBayar), 0).toLocaleString("id-ID"), tone: "ok" },
             { label: "total", value: rows.length, filter: "" },
             { label: "lunas", value: hitung(rows, "statusBiayaDaftar", "Lunas", "Belum Bayar"), tone: "ok", filter: "Lunas" },
             { label: "belum bayar", value: hitung(rows, "statusBiayaDaftar", "Belum Bayar", "Belum Bayar"), tone: "wait", filter: "Belum Bayar" },
@@ -901,12 +902,14 @@
             { label: "Voucher", render: (r) => (r.kodeVoucher && r.kodeVoucher !== "-" ? `<b>${esc(r.kodeVoucher)}</b> ` : "") + AdminUI.badge(r.statusVoucher || "Tidak Ada") },
             { label: "Potongan", sortKey: "potonganBiaya", render: (r) => esc(rupiah(r.potonganBiaya)) },
             { label: "Status bayar", sortKey: "statusBiayaDaftar", render: (r) => AdminUI.badge(r.statusBiayaDaftar || "Belum Bayar") },
+            { label: "Dibayar", sortKey: "nominalBayar", render: (r) => esc(rupiah(r.nominalBayar)) },
             { label: "Status siswa", sortKey: "_resmi", render: (r) => AdminUI.badge(AdminUI.isi(r._resmi, "Belum Terdaftar")) },
             { label: "Metode", render: (r) => esc(r.metodePembayaran || "-") },
             { label: "Catatan", wrap: true, render: (r) => esc(r.catatanBendahara && r.catatanBendahara !== "-" ? r.catatanBendahara : "") },
           ],
           ekspor: [
             { label: "Status bayar", get: (r) => AdminUI.isi(r.statusBiayaDaftar, "Belum Bayar") },
+            { label: "Nominal dibayar (Rp)", get: (r) => AdminUI.nilaiRupiah(r.nominalBayar), angka: true },
             { label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar") },
             { label: "Metode", get: (r) => r.metodePembayaran },
             { label: "Kode voucher", get: (r) => r.kodeVoucher },
@@ -917,10 +920,11 @@
           editTitle: (r) => `Keuangan: ${r.namaLengkap || r.noPendaftaran}`,
           fields: [
             { name: "statusBiayaDaftar", label: "Status pembayaran", type: "select", options: ["Belum Bayar", "Lunas"] },
+            { name: "nominalBayar", label: "Nominal dibayar", type: "rupiah", pastikan: true, help: "Total yang sudah dibayar sejauh ini, termasuk angsuran." },
             { name: "metodePembayaran", label: "Metode pembayaran", type: "select", options: ["-", "Tunai", "Transfer"] },
-            { name: "status_siswa", sheet: "Data_Pendaftar", bawaan: "Belum Terdaftar", label: "Status siswa", type: "select", options: ["Belum Terdaftar", "Terdaftar"], help: "Pilih Terdaftar bila siswa sudah resmi menjadi siswa. Siswa langsung melihatnya di Cek Status dan akunnya (setelah pengumuman)." },
+            { name: "status_siswa", sheet: "Data_Pendaftar", bawaan: "Belum Terdaftar", label: "Status siswa", type: "select", options: ["Belum Terdaftar", "Terdaftar"], peringatan: AdminUI.peringatanBelumLunas, help: "Pilih Terdaftar bila siswa sudah resmi menjadi siswa. Siswa langsung melihatnya di Cek Status dan akunnya (setelah pengumuman)." },
             { name: "statusVoucher", label: "Status voucher", type: "select", options: ["Tidak Ada", "Pending", "Valid", "Tidak Valid"] },
-            { name: "potonganBiaya", label: "Potongan biaya (Rp)", type: "number", help: "Angka saja, tanpa titik. Contoh: 250000" },
+            { name: "potonganBiaya", label: "Potongan biaya (Rp)", type: "rupiah", help: "Cukup ketik angkanya, contoh 250000." },
             { name: "catatanBendahara", label: "Catatan bendahara", type: "textarea" },
           ],
         });

@@ -66,6 +66,13 @@
     return res.json();
   }
 
+  // Satu baris, selalu data terbaru
+  async function getRow(sheet, rowIndex) {
+    const res = await fetch(`${BASE}/${encodeURIComponent(sheet)}/${rowIndex}?_=${Date.now()}`, { cache: "no-store", headers: headers(false) });
+    if (!res.ok) throw new Error(`Gagal membaca ${sheet} (HTTP ${res.status})`);
+    return res.json();
+  }
+
   // NISN di sheet bisa tersimpan sebagai angka (nol di depan hilang).
   function normNisn(v) {
     return String(v ?? "").trim().replace(/^0+/, "");
@@ -122,5 +129,5 @@
     return daftarBerkas(row).filter((b) => b.url).map((b) => b.label).join(", ");
   }
 
-  root.Sheetson = { berkasTerbaru, JENIS_BERKAS, daftarBerkas, statusBerkasDari, ringkasBerkas, getRows, rowsAfter, patchRow, normNisn, escapeHtml };
+  root.Sheetson = { berkasTerbaru, JENIS_BERKAS, daftarBerkas, statusBerkasDari, ringkasBerkas, getRows, getRow, rowsAfter, patchRow, normNisn, escapeHtml };
 })(typeof window !== "undefined" ? window : globalThis);

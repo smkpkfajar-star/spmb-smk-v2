@@ -34,6 +34,28 @@
     return out;
   }
 
+  // "250.000" / "Rp 250.000" → 250000. Tulisan lain yang meragukan → null (jangan ditebak: ini uang)
+  function angkaRupiah(teks) {
+    const t = String(teks).trim().replace(/^rp\.?\s*/i, "");
+    return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(t) ? Number(t.replace(/\./g, "")) : null;
+  }
+
+  // Isi kolom uang saat diketik: "250000" → "Rp 250.000". Sen (",00") dibuang agar tidak ikut jadi nominal.
+  function ketikRupiah(teks) {
+    const d = String(teks).replace(/,\d{0,2}\s*$/, "").replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+    return d ? "Rp " + d.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "";
+  }
+  // Nominal dari sheet (angka atau teks) untuk ditampilkan & dijumlah
+  function nilaiRupiah(v) {
+    const n = typeof v === "number" ? v : angkaRupiah(v ?? "");
+    return n > 0 ? n : 0;
+  }
+  // Keuangan: boleh dijadikan "Terdaftar" walau belum lunas (angsuran/keringanan), tapi diingatkan
+  function peringatanBelumLunas(nilai, _baris, kini) {
+    if (nilai !== "Terdaftar" || kini.statusBiayaDaftar === "Lunas") return null;
+    return { nada: "akhir", teks: "Pembayaran belum lunas. Lanjutkan hanya bila siswa memang boleh terdaftar (angsuran atau keringanan)." };
+  }
+
   function toCsv(rows, columns) {
     const cell = (v) => {
       const s = String(v ?? "");
@@ -268,7 +290,7 @@
     return hasil;
   }
 
-  root.AdminUI = { hitungDiterima, ringkasPerubahan, teksDetailRiwayat, tabelEkspor, keteranganFilter, namaFileLaporan, cekUbahPetugas, cariNomorDobel, barisMilik, pesanNomorBaru, polaBunyi: () => polaBunyi(), URUTAN_JURUSAN, SARING_UMUM, opsiSaring, saringTambahan, isi, filterRows, changedFields, toCsv, badgeTone, paginate, sortRows, tabTitle, parseWaktu, formatWaktu, waktuKey, pageNumbers, tanggalWIB, filterTanggal };
+  root.AdminUI = { hitungDiterima, ringkasPerubahan, teksDetailRiwayat, tabelEkspor, keteranganFilter, namaFileLaporan, cekUbahPetugas, cariNomorDobel, barisMilik, pesanNomorBaru, polaBunyi: () => polaBunyi(), URUTAN_JURUSAN, SARING_UMUM, opsiSaring, saringTambahan, isi, filterRows, changedFields, angkaRupiah, ketikRupiah, nilaiRupiah, peringatanBelumLunas, toCsv, badgeTone, paginate, sortRows, tabTitle, parseWaktu, formatWaktu, waktuKey, pageNumbers, tanggalWIB, filterTanggal };
   if (typeof document === "undefined") return;
 
   /* ---------- tampilan ---------- */
@@ -764,14 +786,28 @@
         input.rows = 3;
       } else {
         input = document.createElement("input");
-        input.type = f.type || "text";
+        // rupiah memakai kolom teks: kolom number membaca "250.000" sebagai 250
+        input.type = f.type === "rupiah" ? "text" : f.type || "text";
         if (f.type === "number") input.inputMode = "decimal";
+        if (f.type === "rupiah") input.inputMode = "numeric";
       }
       input.id = id;
       input.className = "w-full rounded-md border border-line/60 bg-white px-3 py-2.5 text-[15px] focus:border-ink-900 focus:outline-none focus:ring-2 focus:ring-pink-500/30";
       const v = values[f.name];
       // "-" adalah tanda sel kosong di sheet; tampilkan sebagai kosong (kecuali pilihan yang memang berisi "-")
       input.value = v === undefined || v === null || (v === "-" && f.type !== "select") ? "" : String(v);
+      if (f.type === "rupiah") {
+        if (angkaRupiah(input.value) !== null) input.value = ketikRupiah(input.value);
+        input.addEventListener("input", () => {
+          // posisi kursor dipertahankan: dihitung dari banyaknya digit di sebelah kanannya
+          let kanan = input.value.slice(input.selectionStart).replace(/\D/g, "").length;
+          input.value = ketikRupiah(input.value);
+          let pos = input.value.length;
+          while (kanan > 0 && pos > 0) if (/\d/.test(input.value[--pos])) kanan--;
+          while (pos > 3 && !/\d/.test(input.value[pos - 1])) pos--;
+          input.setSelectionRange(pos, pos);
+        });
+      }
       div.appendChild(input);
       if (f.help) {
         const p = document.createElement("p");
@@ -826,17 +862,23 @@
 
     box.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const after = {};
-      fields.forEach((f) => {
-        const raw = inputs[f.name].value.trim();
-        after[f.name] = f.type === "number" && raw !== "" ? Number(raw) : raw === "" ? "-" : raw;
-      });
       const errEl = box.querySelector("[data-error]");
       const saveBtn = box.querySelector("[data-save]");
       saveBtn.disabled = true;
       saveBtn.textContent = "Menyimpan…";
       errEl.classList.add("hidden");
       try {
+        const after = {};
+        fields.forEach((f) => {
+          const raw = inputs[f.name].value.trim();
+          if (raw === "" || raw === "-") after[f.name] = "-";
+          else if (f.type === "number") after[f.name] = Number(raw);
+          else if (f.type === "rupiah") {
+            const n = angkaRupiah(raw);
+            if (n === null) throw new Error(`${f.label}: tulis angka saja, contoh 250000 atau 250.000.`);
+            after[f.name] = n;
+          } else after[f.name] = raw;
+        });
         await onSave(after);
         close();
       } catch (err) {
@@ -1496,7 +1538,20 @@
             await root.Sheetson.patchRow("Data_Pendaftar", barisDiri.rowIndex, luar);
             Object.assign(barisDiri, luar);
           }
-          if (Object.keys(dalam).length) await root.Sheetson.patchRow(config.sheet, row.rowIndex, dalam);
+          let hilang = [];
+          if (Object.keys(dalam).length) {
+            await root.Sheetson.patchRow(config.sheet, row.rowIndex, dalam);
+            // Kolom yang belum ada di sheet bisa terlewat tanpa error: baca ulang barisnya
+            const cek = config.fields.filter((f) => f.pastikan && f.name in dalam && dalam[f.name] !== "-");
+            if (cek.length) {
+              const tersimpan = await root.Sheetson.getRow(config.sheet, row.rowIndex);
+              hilang = cek.filter((f) => tersimpan[f.name] === undefined || tersimpan[f.name] === "");
+              hilang.forEach((f) => {
+                delete dalam[f.name];
+                delete changes[f.name];
+              });
+            }
+          }
           const label = Object.fromEntries(config.fields.map((f) => [f.name, f.label]));
           catatModul("Ubah data", row, { perubahan: ringkasPerubahan(original, changes, label) });
           Object.assign(row, dalam);
@@ -1505,6 +1560,9 @@
           renderStats();
           renderSaring();
           render();
+          if (hilang.length) {
+            throw new Error(`${hilang.map((f) => f.label).join(", ")} belum tersimpan: tambahkan kolom "${hilang.map((f) => f.name).join('", "')}" di sheet ${config.sheet}. Isian lain sudah tersimpan.`);
+          }
           toast(`Tersimpan: ${row.namaLengkap || row.noPendaftaran}`);
         },
       });

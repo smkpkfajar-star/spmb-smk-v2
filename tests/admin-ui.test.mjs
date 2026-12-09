@@ -114,3 +114,39 @@ test("badgeTone: Mengundurkan Diri berwarna info (bukan merah/hijau)", () => {
   assert.equal(badgeTone("Mengundurkan Diri"), "info");
   assert.equal(badgeTone("Ditolak"), "bad");
 });
+
+test("angkaRupiah: titik ribuan dan 'Rp' diterima sebagai nominal penuh", () => {
+  const { angkaRupiah } = ctx.window.AdminUI;
+  assert.equal(angkaRupiah("250000"), 250000);
+  assert.equal(angkaRupiah("250.000"), 250000);
+  assert.equal(angkaRupiah("1.500.000"), 1500000);
+  assert.equal(angkaRupiah(" Rp 250.000 "), 250000);
+  assert.equal(angkaRupiah("0"), 0);
+});
+test("angkaRupiah: tulisan yang meragukan ditolak (null), bukan ditebak", () => {
+  const { angkaRupiah } = ctx.window.AdminUI;
+  for (const t of ["250,000", "250.00", "2.50000", "-5000", "250rb", "Rp"]) assert.equal(angkaRupiah(t), null, t);
+});
+
+test("ketikRupiah: angka yang diketik langsung berbentuk Rp", () => {
+  const { ketikRupiah } = ctx.window.AdminUI;
+  assert.equal(ketikRupiah("2"), "Rp 2");
+  assert.equal(ketikRupiah("Rp 2.0000"), "Rp 20.000");
+  assert.equal(ketikRupiah("250000"), "Rp 250.000");
+  assert.equal(ketikRupiah("Rp 02"), "Rp 2");
+  assert.equal(ketikRupiah("Rp "), "");
+  assert.equal(ketikRupiah("abc"), "");
+  assert.equal(ketikRupiah("250.000,00"), "Rp 250.000"); // sen yang ditempel tidak ikut jadi nominal
+});
+test("nilaiRupiah: angka atau teks dari sheet; yang tak terbaca = 0", () => {
+  const { nilaiRupiah } = ctx.window.AdminUI;
+  assert.equal(nilaiRupiah(2000000), 2000000);
+  assert.equal(nilaiRupiah("2.000.000"), 2000000);
+  for (const v of ["-", "", undefined, null, "lunas", -5]) assert.equal(nilaiRupiah(v), 0, String(v));
+});
+test("peringatanBelumLunas: hanya saat Terdaftar padahal belum lunas", () => {
+  const { peringatanBelumLunas } = ctx.window.AdminUI;
+  assert.match(peringatanBelumLunas("Terdaftar", {}, { statusBiayaDaftar: "Belum Bayar" }).teks, /belum lunas/i);
+  assert.equal(peringatanBelumLunas("Terdaftar", {}, { statusBiayaDaftar: "Lunas" }), null);
+  assert.equal(peringatanBelumLunas("Belum Terdaftar", {}, { statusBiayaDaftar: "Belum Bayar" }), null);
+});
