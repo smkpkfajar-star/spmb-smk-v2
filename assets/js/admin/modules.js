@@ -577,7 +577,7 @@
           ],
           columns: [
             { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "keuangan")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}</span>` },
-            { label: "Potongan dari", wrap: true, render: (r) => (asal(r) ? `<b>${esc(asal(r))}</b>${jenis(r) === "Kartu bonus" ? `<span class="block text-[13px] text-ink-500">Kartu bonus</span>` : ""}` : `<span class="text-ink-500">-</span>`) },
+            { label: "Potongan dari", wrap: true, render: (r) => (asal(r) ? `<b>${esc(asal(r))}</b>${jenis(r) === "Kartu bonus" ? `<span class="block text-[13px] text-ink-500">Kartu bonus · ${esc(AdminUI.isi(r.jenisPembawa, "Siswa"))}</span>` : ""}` : `<span class="text-ink-500">-</span>`) },
             { label: "Potongan", sortKey: "potonganBiaya", render: (r) => esc(rupiah(r.potonganBiaya)) },
             { label: "Status bayar", sortKey: "statusBiayaDaftar", render: (r) => AdminUI.badge(r.statusBiayaDaftar || "Belum Bayar") },
             { label: "Dibayar", sortKey: "nominalBayar", render: (r) => esc(rupiah(r.nominalBayar)) },
@@ -592,6 +592,7 @@
             { label: "Metode", get: (r) => r.metodePembayaran },
             { label: "Jenis potongan", get: jenis },
             { label: "Nomor voucher", get: (r) => Potongan.seri(r.kodeVoucher) },
+            { label: "Jenis pembawa", get: (r) => (jenis(r) === "Kartu bonus" ? AdminUI.isi(r.jenisPembawa, "Siswa") : "") },
             { label: "Dibawa oleh", get: (r) => r.dibawaOleh },
             { label: "Potongan (Rp)", get: (r) => r.potonganBiaya, angka: true },
             { label: "Catatan", get: (r) => r.catatanBendahara },
@@ -611,7 +612,9 @@
                 const c = Potongan.cekVoucher(v, daftarVoucher, page.rows, baris.rowIndex);
                 return { teks: c.teks, nada: c.ok ? "siap" : "salah" };
               } },
-            { name: "dibawaOleh", label: "Dibawa oleh", type: "text", saran: () => pembawa, pastikan: true, help: "Ketik nama atau NIS siswa lama, lalu pilih dari saran.",
+            { name: "jenisPembawa", label: "Kartu bonus dibawa oleh", type: "select", bawaan: "Siswa", options: Potongan.JENIS_PEMBAWA, labels: { Siswa: "Siswa (cari dari daftar siswa)", Alumni: "Alumni", "Orang luar": "Orang luar (bukan siswa/alumni)" }, pastikan: true,
+              tampil: (kini) => kini.jenisPotongan === "Kartu bonus" },
+            { name: "dibawaOleh", label: "Nama pembawa", type: "text", saran: () => pembawa, pastikan: true, help: "Siswa: ketik nama atau NIS lalu pilih dari saran. Alumni / orang luar: tulis nama lengkapnya (nomor HP boleh ditulis di Catatan).",
               tampil: (kini) => kini.jenisPotongan === "Kartu bonus" },
             { name: "potonganBiaya", label: "Potongan biaya (Rp)", type: "rupiah", help: "Cukup ketik angkanya, contoh 250000." },
             { name: "catatanBendahara", label: "Catatan bendahara", type: "textarea" },

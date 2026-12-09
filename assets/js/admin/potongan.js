@@ -6,6 +6,8 @@
 (function (root) {
   const NILAI = 100000;
   const JENIS = ["Tidak ada", "Voucher", "Kartu bonus"];
+  // Siapa yang membawa siswa baru: siswa lama (dicari di sheet Siswa) atau orang lain (cukup ditulis namanya)
+  const JENIS_PEMBAWA = ["Siswa", "Alumni", "Orang luar"];
 
   // "7" / 7 / "007" → "007"; selain angka → "" (sheet membuang nol di depan)
   function seri(v) {
@@ -35,19 +37,27 @@
 
   // Dipanggil sebelum menyimpan. Hanya bertindak bila data potongan diubah; melempar Error bila tidak sah.
   function susunPerubahan(changes, after, { daftar, rows, pembawa, rowIndex }) {
-    if (!["jenisPotongan", "kodeVoucher", "dibawaOleh"].some((k) => k in changes)) return changes;
-    const out = { ...changes, jenisPotongan: after.jenisPotongan, kodeVoucher: "-", statusVoucher: "Tidak Ada", dibawaOleh: "-" };
+    if (!["jenisPotongan", "kodeVoucher", "dibawaOleh", "jenisPembawa"].some((k) => k in changes)) return changes;
+    const out = { ...changes, jenisPotongan: after.jenisPotongan, kodeVoucher: "-", statusVoucher: "Tidak Ada", dibawaOleh: "-", jenisPembawa: "-" };
     if (after.jenisPotongan === "Voucher") {
       const cek = cekVoucher(after.kodeVoucher, daftar, rows, rowIndex);
       if (!cek.ok) throw new Error(cek.teks);
       out.kodeVoucher = seri(after.kodeVoucher);
       out.statusVoucher = "Valid";
     } else if (after.jenisPotongan === "Kartu bonus") {
-      if (!pembawa.includes(after.dibawaOleh)) throw new Error("Dibawa oleh: pilih nama siswa dari daftar saran.");
-      out.dibawaOleh = after.dibawaOleh;
+      const jp = JENIS_PEMBAWA.includes(after.jenisPembawa) ? after.jenisPembawa : "Siswa"; // data lama = siswa
+      if (jp === "Siswa") {
+        if (!pembawa.includes(after.dibawaOleh)) throw new Error("Dibawa oleh: pilih nama siswa dari daftar saran.");
+        out.dibawaOleh = after.dibawaOleh;
+      } else {
+        const nama = String(after.dibawaOleh ?? "").replace(/\s+/g, " ").trim();
+        if (!nama || nama === "-") throw new Error(`Dibawa oleh: tulis nama ${jp.toLowerCase()} yang membawa.`);
+        out.dibawaOleh = nama;
+      }
+      out.jenisPembawa = jp;
     }
     return out;
   }
 
-  root.Potongan = { NILAI, JENIS, seri, cekVoucher, jumlahTerpakai, labelSiswa, susunPerubahan };
+  root.Potongan = { NILAI, JENIS, JENIS_PEMBAWA, seri, cekVoucher, jumlahTerpakai, labelSiswa, susunPerubahan };
 })(typeof window !== "undefined" ? window : globalThis);

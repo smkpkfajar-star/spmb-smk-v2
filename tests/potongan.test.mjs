@@ -37,7 +37,7 @@ test("jumlahTerpakai: hanya nomor terdaftar, dihitung sekali", () => {
 const opsi = { daftar, rows: uang, pembawa: ["Citra · XI RPL · 123"], rowIndex: 3 };
 test("susunPerubahan: voucher yang tersedia disimpan tiga digit dan Valid", () => {
   const c = P.susunPerubahan({ jenisPotongan: "Voucher" }, { jenisPotongan: "Voucher", kodeVoucher: "1" }, opsi);
-  assert.deepEqual({ ...c }, { jenisPotongan: "Voucher", kodeVoucher: "001", statusVoucher: "Valid", dibawaOleh: "-" });
+  assert.deepEqual({ ...c }, { jenisPotongan: "Voucher", kodeVoucher: "001", statusVoucher: "Valid", dibawaOleh: "-", jenisPembawa: "-" });
 });
 test("susunPerubahan: voucher terpakai ditolak", () => {
   assert.throws(() => P.susunPerubahan({ kodeVoucher: "007" }, { jenisPotongan: "Voucher", kodeVoucher: "007" }, opsi), /sudah dipakai oleh Ani/);
@@ -49,6 +49,26 @@ test("susunPerubahan: kartu bonus wajib memilih nama dari daftar", () => {
   assert.equal(c.kodeVoucher, "-");
   assert.equal(c.statusVoucher, "Tidak Ada");
   assert.throws(() => P.susunPerubahan({ dibawaOleh: "Citra" }, { jenisPotongan: "Kartu bonus", dibawaOleh: "Citra" }, opsi), /pilih nama/i);
+});
+test("susunPerubahan: kartu bonus dibawa siswa (bawaan bila jenis belum diisi)", () => {
+  const after = { jenisPotongan: "Kartu bonus", dibawaOleh: "Citra · XI RPL · 123" };
+  assert.equal(P.susunPerubahan({ jenisPotongan: "Kartu bonus" }, after, opsi).jenisPembawa, "Siswa");
+  assert.throws(() => P.susunPerubahan({ jenisPembawa: "Siswa" }, { ...after, jenisPembawa: "Siswa", dibawaOleh: "Budi Luar" }, opsi), /pilih nama/i);
+});
+test("susunPerubahan: kartu bonus dibawa alumni atau orang luar cukup ditulis namanya", () => {
+  for (const jp of ["Alumni", "Orang luar"]) {
+    const c = P.susunPerubahan({ jenisPembawa: jp }, { jenisPotongan: "Kartu bonus", jenisPembawa: jp, dibawaOleh: "  Budi   Santoso " }, opsi);
+    assert.equal(c.jenisPembawa, jp);
+    assert.equal(c.dibawaOleh, "Budi Santoso");
+    assert.equal(c.kodeVoucher, "-");
+  }
+  assert.throws(() => P.susunPerubahan({ jenisPembawa: "Alumni" }, { jenisPotongan: "Kartu bonus", jenisPembawa: "Alumni", dibawaOleh: " " }, opsi), /tulis nama/i);
+  assert.throws(() => P.susunPerubahan({ jenisPembawa: "Alumni" }, { jenisPotongan: "Kartu bonus", jenisPembawa: "Alumni", dibawaOleh: "-" }, opsi), /tulis nama/i);
+});
+test("susunPerubahan: ganti ke voucher menghapus data pembawa", () => {
+  const c = P.susunPerubahan({ jenisPotongan: "Voucher" }, { jenisPotongan: "Voucher", kodeVoucher: "1", jenisPembawa: "Alumni", dibawaOleh: "Budi" }, opsi);
+  assert.equal(c.dibawaOleh, "-");
+  assert.equal(c.jenisPembawa, "-");
 });
 test("susunPerubahan: kembali ke Tidak ada membebaskan nomor", () => {
   const c = P.susunPerubahan({ jenisPotongan: "Tidak ada" }, { jenisPotongan: "Tidak ada", kodeVoucher: "007" }, opsi);
