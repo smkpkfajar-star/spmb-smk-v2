@@ -279,6 +279,7 @@
     $("uploadBox").dataset.row = row.rowIndex;
     $("uploadBox")._row = row;
     isiDaftarBerkas(row, user);
+    if (uangRow && root.Pembayaran) uangRow._dibuka = root.Pembayaran.transferDibuka(row.statusPendaftaran);
     isiBayar(uangRow, user, sudahMundur);
   }
 
@@ -351,11 +352,18 @@
       const [kelas, teks] = KOTAK_STATUS[st] || [];
       const alasan = st === "Ditolak" && uang.catatanBukti && uang.catatanBukti !== "-" ? `<span class="mt-1 block font-normal">Alasan: ${esc(uang.catatanBukti)}. Silakan unggah bukti yang benar.</span>` : "";
       const lihat = P.adaUrl(uang.buktiTransfer) ? `<a href="${esc(uang.buktiTransfer)}" target="_blank" rel="noopener" class="text-[13.5px] text-ink-600 underline hover:text-ink-900">Lihat bukti yang diunggah ↗</a>` : "";
-      isiMetode = `<div class="mt-3 space-y-2">${rekHtml}</div>
-        <ol class="mt-3 list-decimal space-y-1 pl-5 text-[14.5px] text-ink-600"><li>Transfer biaya pendaftaran ke rekening di atas.</li><li>Simpan bukti transfernya (foto atau tangkapan layar).</li><li>Unggah buktinya di bawah ini. Bagian keuangan akan memeriksa keasliannya.</li></ol>
-        ${kelas ? `<p class="mt-3 rounded-md p-3 text-[14.5px] font-semibold ${kelas}">${esc(teks)}${alasan}</p>` : ""}
-        <div class="mt-3 flex flex-wrap items-center gap-3 border-t border-hairline pt-3">
-          ${P.bolehUnggah(uang) ? `<button type="button" data-bukti class="w-full rounded-full bg-ink-900 px-5 py-3 text-[14.5px] font-semibold text-white hover:opacity-90 disabled:opacity-60 sm:w-auto sm:py-2.5">${P.adaUrl(uang.buktiTransfer) ? "Ganti bukti transfer" : "Unggah bukti transfer"}</button>
+      const dibuka = uang._dibuka !== false;
+      const langkah = P.langkahTransfer(uang, dibuka)
+        .map((l, n) => {
+          const k = l.status === "selesai" ? "bg-ok-700 text-white" : l.status === "sekarang" ? "bg-ink-900 text-white ring-4 ring-gold-500/40" : "bg-sand text-ink-500";
+          return `<li class="flex gap-3 ${l.status === "tunggu" ? "opacity-60" : ""}"><span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${k}">${l.status === "selesai" ? IKON_CENTANG : n + 1}</span><span class="min-w-0"><span class="block text-[15px] font-semibold ${l.status === "sekarang" ? "text-ink-900" : ""}">${esc(l.judul)}${l.status === "sekarang" ? ` <span class="ml-1 rounded-full bg-gold-500/30 px-2 py-0.5 align-middle text-[11.5px] font-semibold">Sekarang</span>` : ""}</span><span class="block text-[13.5px] text-ink-600">${esc(l.ket)}</span></span></li>`;
+        })
+        .join("");
+      isiMetode = `<ol class="mt-4 space-y-3">${langkah}</ol>
+        ${dibuka ? `<div class="mt-4 space-y-2">${rekHtml}</div>` : `<p class="mt-4 rounded-md bg-warn-50 p-3 text-[14.5px] font-semibold text-warn-700">Transfer belum bisa dilakukan. Nomor rekening akan tampil setelah berkas kamu diverifikasi panitia. Mau bayar sekarang? Pilih Tunai di sekolah.</p>`}
+        ${dibuka && kelas ? `<p class="mt-3 rounded-md p-3 text-[14.5px] font-semibold ${kelas}">${esc(teks)}${alasan}</p>` : ""}
+        <div class="mt-3 flex flex-wrap items-center gap-3 border-t border-hairline pt-3 ${dibuka ? "" : "hidden"}">
+          ${P.bolehUnggah(uang, dibuka) ? `<button type="button" data-bukti class="w-full rounded-full bg-ink-900 px-5 py-3 text-[14.5px] font-semibold text-white hover:opacity-90 disabled:opacity-60 sm:w-auto sm:py-2.5">${P.adaUrl(uang.buktiTransfer) ? "Ganti bukti transfer" : "Unggah bukti transfer"}</button>
             <input type="file" data-bukti-kamera accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" />
             <input type="file" data-bukti-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Bukti transfer" />` : ""}
           ${lihat}

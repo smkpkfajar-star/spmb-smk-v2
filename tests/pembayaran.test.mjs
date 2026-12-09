@@ -60,3 +60,24 @@ test("peringatanLunas: Lunas lewat Transfer tanpa bukti terverifikasi diberi per
   assert.equal(P.peringatanLunas("Lunas", { metodePembayaran: "Transfer", buktiTransfer: url, statusBukti: "Terverifikasi" }), null);
   assert.match(P.peringatanLunas("Lunas", { metodePembayaran: "Transfer" }).teks, /belum ada bukti/i);
 });
+
+test("transferDibuka: hanya setelah pendaftaran diverifikasi", () => {
+  for (const s of ["Pending", "", "-", undefined, "Ditolak", "Mengundurkan Diri"]) assert.equal(P.transferDibuka(s), false, String(s));
+  for (const s of ["Diverifikasi", "Diterima", " diverifikasi "]) assert.equal(P.transferDibuka(s), true, s);
+});
+
+test("langkahTransfer: status tiap langkah mengikuti keadaan", () => {
+  const st = (o, dibuka = true) => P.langkahTransfer(o, dibuka).map((l) => l.status).join(",");
+  assert.equal(st({}, false), "sekarang,tunggu,tunggu,tunggu");
+  assert.equal(st({}), "selesai,sekarang,tunggu,tunggu");
+  assert.equal(st({ buktiTransfer: url }), "selesai,selesai,selesai,sekarang");
+  assert.equal(st({ buktiTransfer: url, statusBukti: "Ditolak" }), "selesai,selesai,sekarang,tunggu");
+  assert.equal(st({ buktiTransfer: url, statusBukti: "Terverifikasi" }), "selesai,selesai,selesai,sekarang");
+  assert.equal(st({ buktiTransfer: url, statusBukti: "Terverifikasi", statusBiayaDaftar: "Lunas" }), "selesai,selesai,selesai,selesai");
+});
+
+test("bolehUnggah ikut aturan: butuh pendaftaran terverifikasi bila dikirim", () => {
+  assert.equal(P.bolehUnggah({}, false), false);
+  assert.equal(P.bolehUnggah({}, true), true);
+  assert.equal(P.bolehUnggah({}), true);
+});

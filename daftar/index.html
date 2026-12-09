@@ -316,17 +316,14 @@
                   <button type="button" class="choice btn rounded-full border-[1.5px] border-line bg-white px-4 py-2 text-[14px] font-medium" data-for="metodeBayar" data-value="Tunai" aria-pressed="false">Tunai di sekolah</button>
                   <button type="button" class="choice btn rounded-full border-[1.5px] border-line bg-white px-4 py-2 text-[14px] font-medium" data-for="metodeBayar" data-value="Transfer" aria-pressed="false">Transfer bank</button>
                 </div>
-                <div id="bayarTransfer" class="mt-3 hidden">
-                  <div id="bayarRekening" class="space-y-2"></div>
-                  <p class="mt-3 text-[14.5px] text-ink-600">Setelah transfer, unggah bukti transfernya di sini, atau nanti lewat akun siswa. <b class="text-ink-900">Bagian keuangan akan memeriksa keasliannya</b> sebelum pembayaran dinyatakan lunas.</p>
-                  <div class="mt-2 border-y border-hairline py-3" data-bukti>
-                    <div class="flex items-center gap-3">
-                      <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Bukti transfer</span><span data-info class="block truncate text-[13.5px] text-ink-500" data-awal="Belum dipilih (boleh disusulkan)">Belum dipilih (boleh disusulkan)</span></span>
-                      <button type="button" data-pilih class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Pilih</button>
-                    </div>
-                    <input type="file" data-kamera accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" />
-                    <input type="file" data-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Bukti transfer" />
-                  </div>
+                <div id="bayarTransfer" class="mt-3 hidden rounded-md border-2 border-gold-500 bg-[#FDE9B0] p-3 text-[#3B2A00] sm:p-4">
+                  <p class="text-[15px] font-bold">Cara bayar lewat transfer</p>
+                  <ol class="mt-2 space-y-2 text-[14.5px]">
+                    <li class="flex gap-2.5"><b class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#3B2A00] text-[12.5px] text-white">1</b><span><b>Selesaikan pendaftaran</b> ini dan lengkapi berkas (boleh menyusul lewat akun siswa).</span></li>
+                    <li class="flex gap-2.5"><b class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#3B2A00] text-[12.5px] text-white">2</b><span><b>Tunggu berkas diverifikasi</b> panitia. Setelah itu nomor rekening tampil di akun siswa.</span></li>
+                    <li class="flex gap-2.5"><b class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#3B2A00] text-[12.5px] text-white">3</b><span><b>Transfer</b> lalu <b>unggah bukti transfer</b> di akun siswa.</span></li>
+                    <li class="flex gap-2.5"><b class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#3B2A00] text-[12.5px] text-white">4</b><span><b>Keuangan memeriksa</b> keaslian bukti, lalu menyatakan lunas.</span></li>
+                  </ol>
                 </div>
               </div>
 

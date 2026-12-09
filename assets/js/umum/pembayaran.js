@@ -24,7 +24,25 @@
 
   const lunas = (row) => /^Lunas$/i.test(String((row && row.statusBiayaDaftar) ?? "").trim());
   // Siswa boleh mengunggah/mengganti bukti selama belum lunas dan belum dinyatakan asli
-  const bolehUnggah = (row) => !lunas(row) && statusBukti(row) !== "Terverifikasi";
+  // dibuka (opsional) = transfer sudah dibuka untuk siswa ini; false = terkunci
+  const bolehUnggah = (row, dibuka = true) => dibuka !== false && !lunas(row) && statusBukti(row) !== "Terverifikasi";
+
+  // Transfer baru dibuka setelah pendaftaran diverifikasi panitia (Diverifikasi / Diterima)
+  const transferDibuka = (statusPendaftaran) => /^(Diverifikasi|Diterima)$/i.test(String(statusPendaftaran ?? "").trim());
+
+  // Empat langkah untuk siswa: status "selesai" | "sekarang" | "tunggu"
+  function langkahTransfer(uang, dibuka) {
+    const st = statusBukti(uang);
+    const ada = st !== "Belum ada";
+    const diverif = st === "Terverifikasi";
+    const j = (judul, ket, status) => ({ judul, ket, status });
+    return [
+      j("Berkas diverifikasi panitia", dibuka ? "Sudah. Pembayaran transfer dibuka." : "Lengkapi berkas dan tunggu panitia memverifikasi. Transfer baru dibuka setelah itu.", dibuka ? "selesai" : "sekarang"),
+      j("Transfer ke rekening sekolah", "Transfer biaya pendaftaran sesuai nominal, lalu simpan bukti transfernya (foto atau tangkapan layar).", !dibuka ? "tunggu" : ada ? "selesai" : "sekarang"),
+      j("Unggah bukti transfer", st === "Ditolak" ? "Bukti sebelumnya ditolak. Unggah bukti yang benar." : "Unggah foto/PDF bukti di bawah ini.", !dibuka || !ada ? "tunggu" : st === "Ditolak" ? "sekarang" : "selesai"),
+      j("Keuangan memeriksa dan melunasi", "Bagian keuangan mencocokkan buktinya dengan rekening, lalu menyatakan lunas.", lunas(uang) ? "selesai" : dibuka && ada && st !== "Ditolak" ? "sekarang" : "tunggu"),
+    ];
+  }
 
   function perubahanUnggah(url, waktuTeks) {
     return { buktiTransfer: url, statusBukti: "Menunggu verifikasi", catatanBukti: "-", tglBukti: waktuTeks, metodePembayaran: "Transfer" };
@@ -57,5 +75,5 @@
     };
   }
 
-  root.Pembayaran = { STATUS_BUKTI, METODE, statusBukti, perluDicek, lunas, bolehUnggah, perubahanUnggah, perubahanVerifikasi, rekening, peringatanLunas, adaUrl };
+  root.Pembayaran = { STATUS_BUKTI, METODE, statusBukti, perluDicek, lunas, bolehUnggah, perubahanUnggah, perubahanVerifikasi, transferDibuka, langkahTransfer, rekening, peringatanLunas, adaUrl };
 })(typeof window !== "undefined" ? window : globalThis);
