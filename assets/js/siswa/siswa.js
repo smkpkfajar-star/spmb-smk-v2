@@ -335,7 +335,7 @@
       return;
     }
     const metode = /^(Tunai|Transfer)$/i.test(String(uang.metodePembayaran || "").trim()) ? String(uang.metodePembayaran).trim() : "";
-    const tombolMetode = P.METODE.map((m) => `<button type="button" data-metode="${m}" aria-pressed="${metode === m}" class="rounded-full px-5 py-2.5 text-[14.5px] font-semibold ${metode === m ? "bg-ink-900 text-white" : "shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand"}">${m === "Tunai" ? "Tunai di sekolah" : "Transfer bank"}</button>`).join("");
+    const tombolMetode = P.METODE.map((m) => `<button type="button" data-metode="${m}" aria-pressed="${metode === m}" class="rounded-full px-3 py-3 text-[14.5px] font-semibold transition-colors active:scale-[.98] sm:px-5 sm:py-2.5 ${metode === m ? "bg-ink-900 text-white" : "shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand"}">${m === "Tunai" ? "Tunai di sekolah" : "Transfer bank"}</button>`).join("");
     let isiMetode = `<p class="mt-3 text-[14.5px] text-ink-600">Pilih cara pembayaran. Kamu bisa mengubahnya sebelum lunas.</p>`;
     if (metode === "Tunai") {
       isiMetode = `<p class="mt-3 text-[14.5px] text-ink-600">Bayar langsung di sekolah (loket pendaftaran) pada jam layanan. Bawa bukti pendaftaran.</p>`;
@@ -343,8 +343,8 @@
       const rek = P.rekening(root.APP_CONFIG && root.APP_CONFIG.pembayaran);
       const rekHtml = rek.length
         ? rek.map((x, i) => `<div class="flex items-center justify-between gap-3 border border-hairline bg-sand px-4 py-3">
-              <div class="min-w-0"><p class="text-[13px] text-ink-500">${esc(x.bank)} · a.n. ${esc(x.atasNama)}</p><p class="font-mono text-[18px] font-semibold tracking-wide">${esc(x.nomor)}</p></div>
-              <button type="button" data-salin="${i}" class="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-white">Salin</button>
+              <div class="min-w-0"><p class="text-[13px] text-ink-500">${esc(x.bank)} · a.n. ${esc(x.atasNama)}</p><p class="break-all font-mono text-[16px] font-semibold tracking-wide sm:text-[18px]">${esc(x.nomor)}</p></div>
+              <button type="button" data-salin="${i}" class="shrink-0 rounded-full px-4 py-2.5 text-[14px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-white">Salin</button>
             </div>`).join("")
         : `<p class="bg-warn-50 p-3 text-[14.5px] text-warn-700">Nomor rekening sekolah belum dipasang di halaman ini. Hubungi panitia lewat <a href="${esc(root.Pengaturan ? root.Pengaturan.waTautan("Halo panitia SPMB, mohon info nomor rekening untuk transfer biaya pendaftaran. NISN " + nisnFromEmail(user.email)) : "https://wa.me/628823212784")}" target="_blank" rel="noopener" class="font-semibold underline">WhatsApp</a>.</p>`;
       const st = P.statusBukti(uang);
@@ -355,13 +355,13 @@
         <ol class="mt-3 list-decimal space-y-1 pl-5 text-[14.5px] text-ink-600"><li>Transfer biaya pendaftaran ke rekening di atas.</li><li>Simpan bukti transfernya (foto atau tangkapan layar).</li><li>Unggah buktinya di bawah ini. Bagian keuangan akan memeriksa keasliannya.</li></ol>
         ${kelas ? `<p class="mt-3 rounded-md p-3 text-[14.5px] font-semibold ${kelas}">${esc(teks)}${alasan}</p>` : ""}
         <div class="mt-3 flex flex-wrap items-center gap-3 border-t border-hairline pt-3">
-          ${P.bolehUnggah(uang) ? `<button type="button" data-bukti class="rounded-full bg-ink-900 px-5 py-2.5 text-[14.5px] font-semibold text-white hover:opacity-90 disabled:opacity-60">${P.adaUrl(uang.buktiTransfer) ? "Ganti bukti transfer" : "Unggah bukti transfer"}</button>
+          ${P.bolehUnggah(uang) ? `<button type="button" data-bukti class="w-full rounded-full bg-ink-900 px-5 py-3 text-[14.5px] font-semibold text-white hover:opacity-90 disabled:opacity-60 sm:w-auto sm:py-2.5">${P.adaUrl(uang.buktiTransfer) ? "Ganti bukti transfer" : "Unggah bukti transfer"}</button>
             <input type="file" data-bukti-kamera accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" />
             <input type="file" data-bukti-file accept=".pdf, .jpg, .jpeg, .png" class="sr-only" tabindex="-1" aria-label="Bukti transfer" />` : ""}
           ${lihat}
         </div>`;
     }
-    isi.innerHTML = `<div class="flex flex-wrap gap-2">${tombolMetode}</div>${isiMetode}`;
+    isi.innerHTML = `<div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">${tombolMetode}</div>${isiMetode}`;
     isi.querySelectorAll("[data-metode]").forEach((b) => b.addEventListener("click", () => ubahMetode(user, uang, b.dataset.metode)));
     isi.querySelectorAll("[data-salin]").forEach((b) =>
       b.addEventListener("click", async () => {
@@ -388,16 +388,22 @@
     }
   }
 
-  async function ubahMetode(user, uang, metode) {
+  // Pindah metode langsung terasa (tampilan diubah dulu, simpan di latar belakang; gagal = dikembalikan)
+  let antrianMetode = Promise.resolve();
+  function ubahMetode(user, uang, metode) {
     const info = $("bayarMsg");
-    try {
-      await root.Sheetson.patchRow("Keuangan_Voucher", uang.rowIndex, { metodePembayaran: metode });
-      uang.metodePembayaran = metode;
-      info.className = "hidden";
-      isiBayar(uang, user, false);
-    } catch (e) {
-      msg(info, e.message || "Gagal menyimpan pilihan. Coba lagi.", false);
-    }
+    const lama = uang.metodePembayaran;
+    if (lama === metode) return;
+    uang.metodePembayaran = metode;
+    info.className = "hidden";
+    isiBayar(uang, user, false);
+    antrianMetode = antrianMetode
+      .then(() => root.Sheetson.patchRow("Keuangan_Voucher", uang.rowIndex, { metodePembayaran: metode }))
+      .catch((e) => {
+        uang.metodePembayaran = lama;
+        isiBayar(uang, user, false);
+        msg(info, (e && e.message) || "Gagal menyimpan pilihan. Coba lagi.", false);
+      });
   }
 
   async function unggahBukti(user, uang, file, tombol) {
