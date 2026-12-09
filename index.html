@@ -114,45 +114,60 @@
         <p class="mt-3 font-mono text-[13px] text-ink-500">DKV · RPL · TITL · TKR · TSM — Kurikulum Merdeka</p>
       </section>
 
-      <!-- ======================= JADWAL + KUOTA ======================= -->
-      <section class="rule grid lg:grid-cols-2">
-        <!-- Grafik sisa kursi: tampil di sebelah jadwal begitu kuota diisi (status-spmb.js) -->
+      <!-- ======================= KUOTA (baris tersendiri) ======================= -->
+      <section class="rule">
         <!-- Kerangka berkilau selagi data kuota dimuat; dibuang status-spmb.js begitu data tiba (atau kosong) -->
-        <div id="kuotaSkel" class="bg-surface p-5 sm:p-6" aria-hidden="true">
-          <div class="skeleton-gelap h-5 w-48"></div>
-          <ul class="mt-5 space-y-4">
-            <li class="grid grid-cols-[3.4rem_1fr_auto] items-center gap-3"><span class="skeleton-gelap h-4 w-10"></span><span class="skeleton-gelap h-3 w-full rounded-full"></span><span class="skeleton-gelap h-4 w-14"></span></li>
-            <li class="grid grid-cols-[3.4rem_1fr_auto] items-center gap-3"><span class="skeleton-gelap h-4 w-10"></span><span class="skeleton-gelap h-3 w-full rounded-full"></span><span class="skeleton-gelap h-4 w-14"></span></li>
-            <li class="grid grid-cols-[3.4rem_1fr_auto] items-center gap-3"><span class="skeleton-gelap h-4 w-10"></span><span class="skeleton-gelap h-3 w-full rounded-full"></span><span class="skeleton-gelap h-4 w-14"></span></li>
-            <li class="grid grid-cols-[3.4rem_1fr_auto] items-center gap-3"><span class="skeleton-gelap h-4 w-10"></span><span class="skeleton-gelap h-3 w-full rounded-full"></span><span class="skeleton-gelap h-4 w-14"></span></li>
-            <li class="grid grid-cols-[3.4rem_1fr_auto] items-center gap-3"><span class="skeleton-gelap h-4 w-10"></span><span class="skeleton-gelap h-3 w-full rounded-full"></span><span class="skeleton-gelap h-4 w-14"></span></li>
+        <div id="kuotaSkel" class="bg-surface px-4 py-8 sm:px-10 sm:py-10" aria-hidden="true">
+          <div class="skeleton-gelap h-6 w-56"></div>
+          <ul class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li><li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li><li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li><li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li><li class="rounded-xl bg-white/5 p-4 ring-1 ring-white/10"><span class="skeleton-gelap block h-4 w-12"></span><span class="skeleton-gelap mt-3 block h-6 w-16"></span><span class="skeleton-gelap mt-3 block h-2.5 w-full rounded-full"></span></li>
           </ul>
-          <div class="skeleton-gelap mt-6 h-11 w-44 rounded-full"></div>
         </div>
-        <div id="kuotaPanel" class="hidden bg-surface p-5 font-mono text-[13px] leading-relaxed text-white sm:p-6" aria-labelledby="kuotaJudul">
-          <div class="mb-3 flex items-center gap-1.5 text-white/50">
-            <span class="h-2.5 w-2.5 rounded-full bg-white/25" aria-hidden="true"></span><span class="h-2.5 w-2.5 rounded-full bg-white/25" aria-hidden="true"></span><span class="h-2.5 w-2.5 rounded-full bg-gold-500" aria-hidden="true"></span>
-            <span class="ml-2">~/kuota-2026</span>
-            <span class="ml-auto flex items-center gap-1.5 text-pink-400"><span class="relative flex h-2 w-2" aria-hidden="true"><span class="absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-60 motion-safe:animate-ping"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-pink-500"></span></span>langsung</span>
+        <div id="kuotaPanel" class="hidden bg-surface px-4 py-8 text-white sm:px-10 sm:py-10" aria-labelledby="kuotaJudul">
+          <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div>
+              <p class="flex items-center gap-2 font-mono text-[12.5px] text-pink-400"><span class="relative flex h-2 w-2" aria-hidden="true"><span class="absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-60 motion-safe:animate-ping"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-pink-500"></span></span>kuota-2026 · langsung</p>
+              <h2 id="kuotaJudul" class="mt-1 text-[24px] font-semibold tracking-tight sm:text-[30px]">Sisa kursi tiap jurusan</h2>
+            </div>
+            <a data-spmb-daftar href="daftar/index.html" class="btn kq-ajak hidden h-11 items-center justify-center gap-2 rounded-full bg-gold-500 px-6 text-[14.5px] font-semibold text-black sm:inline-flex">Amankan kursimu <span aria-hidden="true">→</span></a>
           </div>
-          <h2 id="kuotaJudul" class="font-sans text-[18px] font-semibold tracking-tight">Sisa kursi tiap jurusan</h2>
-          <ul id="kuotaGrafik" class="mt-3.5 space-y-3"></ul>
-          <p id="kuotaDesak" class="kq-goyang mt-5 hidden rounded-md bg-white/10 px-3 py-2 font-sans text-[13.5px] font-medium leading-snug text-gold-400" role="status"></p>
-          <a data-spmb-daftar href="daftar/index.html" class="btn kq-ajak mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gold-500 px-6 font-sans text-[14.5px] font-semibold text-black">Amankan kursimu <span aria-hidden="true">→</span></a>
+          <ul id="kuotaGrafik" class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 [&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(odd)]:col-span-1"></ul>
+          <p id="kuotaDesak" class="kq-goyang mt-5 hidden rounded-lg bg-white/10 px-4 py-2.5 text-[14px] font-medium leading-snug text-gold-400" role="status"></p>
+          <a data-spmb-daftar href="daftar/index.html" class="btn kq-ajak mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gold-500 px-6 text-[15px] font-semibold text-black sm:hidden">Amankan kursimu <span aria-hidden="true">→</span></a>
         </div>
-        <div class="p-6 sm:p-8 lg:col-span-2 lg:[#kuotaPanel:not(.hidden)~&]:col-span-1 lg:[#kuotaSkel~&]:col-span-1">
-          <div class="flex items-start justify-between gap-3">
-            <h2 class="heading text-xl">Pantau pendaftaranmu di akun siswa</h2>
-            <span id="jadwalSpmb" class="shrink-0 rounded-full bg-ok-50 px-3 py-1 text-[13px] font-medium text-ok-700">Dibuka</span>
+      </section>
+
+      <!-- ======================= PANTAU PENDAFTARAN ======================= -->
+      <section class="rule">
+        <div class="px-4 py-10 sm:px-10 sm:py-12">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 class="heading text-xl sm:text-2xl">Pantau pendaftaranmu di akun siswa</h2>
+            <span id="jadwalSpmb" class="rounded-full bg-ok-50 px-3 py-1 text-[13px] font-medium text-ok-700">Dibuka</span>
           </div>
-          <p class="mt-1 text-[15px] text-ink-600">Setelah mendaftar, semua tahap tampil di akunmu dan diperbarui otomatis. Tidak perlu konfirmasi lewat WhatsApp.</p>
-          <ol class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-hairline bg-hairline sm:grid-cols-4">
-            <li class="flex items-center gap-2 bg-white px-3 py-2.5"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white" style="background:#16A34A">1</span><span class="text-[14px] font-medium leading-tight">Terdaftar</span></li>
-            <li class="flex items-center gap-2 bg-white px-3 py-2.5"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white" style="background:#0369A1">2</span><span class="text-[14px] font-medium leading-tight">Lengkapi berkas</span></li>
-            <li class="flex items-center gap-2 bg-white px-3 py-2.5"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white" style="background:#D97706">3</span><span class="text-[14px] font-medium leading-tight">Verifikasi &amp; bayar</span></li>
-            <li class="flex items-center gap-2 bg-white px-3 py-2.5"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white" style="background:#EC4899">4</span><span class="text-[14px] font-medium leading-tight">Hasil diumumkan</span></li>
+          <p class="mt-1.5 max-w-2xl text-[15px] text-ink-600">Setelah mendaftar, semua tahap tampil di akunmu dan diperbarui otomatis. Tidak perlu konfirmasi lewat WhatsApp.</p>
+          <ol class="relative mt-8 grid grid-cols-4 gap-2 before:absolute before:left-[12.5%] before:right-[12.5%] before:top-[18px] before:h-0.5 before:bg-hairline">
+            <li class="relative text-center">
+              <span class="relative z-[1] mx-auto grid h-9 w-9 place-items-center rounded-full text-[14px] font-bold text-white ring-4 ring-white" style="background:#16A34A">1</span>
+              <span class="mt-2 block text-[13.5px] font-semibold leading-tight sm:text-[15px]">Terdaftar</span>
+              <span class="mt-0.5 hidden text-[13px] leading-snug text-ink-600 sm:block">Nomor terbit &amp; bukti PDF</span>
+            </li>
+            <li class="relative text-center">
+              <span class="relative z-[1] mx-auto grid h-9 w-9 place-items-center rounded-full text-[14px] font-bold text-white ring-4 ring-white" style="background:#0369A1">2</span>
+              <span class="mt-2 block text-[13.5px] font-semibold leading-tight sm:text-[15px]">Berkas</span>
+              <span class="mt-0.5 hidden text-[13px] leading-snug text-ink-600 sm:block">Unggah sekarang atau menyusul</span>
+            </li>
+            <li class="relative text-center">
+              <span class="relative z-[1] mx-auto grid h-9 w-9 place-items-center rounded-full text-[14px] font-bold text-white ring-4 ring-white" style="background:#D97706">3</span>
+              <span class="mt-2 block text-[13.5px] font-semibold leading-tight sm:text-[15px]">Verifikasi</span>
+              <span class="mt-0.5 hidden text-[13px] leading-snug text-ink-600 sm:block">Diperiksa panitia, lalu bayar</span>
+            </li>
+            <li class="relative text-center">
+              <span class="relative z-[1] mx-auto grid h-9 w-9 place-items-center rounded-full text-[14px] font-bold text-white ring-4 ring-white" style="background:#EC4899">4</span>
+              <span class="mt-2 block text-[13.5px] font-semibold leading-tight sm:text-[15px]">Hasil</span>
+              <span class="mt-0.5 hidden text-[13px] leading-snug text-ink-600 sm:block">Diumumkan di akunmu</span>
+            </li>
           </ol>
-          <a href="siswa/" class="btn mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink-900 px-6 text-[14.5px] font-semibold text-white sm:w-auto">Login akun siswa <span aria-hidden="true">→</span></a>
+          <a href="siswa/" class="btn mt-8 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink-900 px-6 text-[14.5px] font-semibold text-white sm:w-auto">Login akun siswa <span aria-hidden="true">→</span></a>
         </div>
       </section>
 

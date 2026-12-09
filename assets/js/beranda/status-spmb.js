@@ -76,19 +76,35 @@
     document.head.appendChild(g);
   }
 
-  // Satu baris sederhana: kode jurusan · batang terisi · sisa kursi. Semua teks lewat textContent.
+  // Satu kartu per jurusan: kode + sisa kursi, lalu batang terisi. Semua teks lewat textContent.
   function barisGrafik(k) {
     const sisa = k.kuota - k.terisi;
     const li = document.createElement("li");
-    li.className = "grid grid-cols-[3.4rem_1fr_auto] items-center gap-3";
+    li.className = "rounded-xl bg-white/5 p-4 ring-1 ring-white/10";
     li.title = `${k.nama || k.jurusan}: ${k.terisi} dari ${k.kuota} kursi terisi`;
 
-    const kode = document.createElement("span");
-    kode.className = "font-semibold";
+    const kode = document.createElement("p");
+    kode.className = "font-mono text-[13px] font-semibold text-white/70";
     kode.textContent = k.jurusan;
 
+    const label = document.createElement("p");
+    label.className = "mt-1 flex items-baseline gap-1.5";
+    const angka = document.createElement("span");
+    const ket = document.createElement("span");
+    ket.className = "text-[13px] text-white/60";
+    if (sisa > 0) {
+      angka.className = "text-[28px] font-semibold leading-none" + (k.nada === "wait" ? " text-gold-400" : "");
+      angka.textContent = String(sisa);
+      ket.textContent = k.nada === "wait" ? "kursi tersisa, segera!" : "kursi tersisa";
+      if (k.nada === "wait") label.classList.add("kq-denyut", "origin-left");
+    } else {
+      angka.className = "text-[24px] font-semibold leading-none text-red-400";
+      angka.textContent = "PENUH";
+    }
+    label.append(angka, ket);
+
     const jalur = document.createElement("div");
-    jalur.className = "h-3 w-full overflow-hidden rounded-full bg-white/15";
+    jalur.className = "mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/15";
     jalur.setAttribute("role", "img");
     jalur.setAttribute("aria-label", `${k.jurusan}: ${k.terisi} dari ${k.kuota} kursi terisi`);
     const batang = document.createElement("div");
@@ -98,16 +114,11 @@
     batang.style.transition = tanpaGerak() ? "none" : "width .9s cubic-bezier(.2,.8,.2,1)";
     jalur.appendChild(batang);
 
-    const label = document.createElement("span");
-    label.className = "min-w-[4.6rem] text-right text-[12.5px]";
-    if (sisa > 0) {
-      label.textContent = `sisa ${sisa}`;
-      label.className += k.nada === "wait" ? " kq-denyut inline-block rounded-full bg-gold-500/20 px-2 py-0.5 font-semibold text-gold-400" : " text-white/80";
-    } else {
-      label.textContent = "PENUH";
-      label.className += " font-semibold text-red-400";
-    }
-    li.append(kode, jalur, label);
+    const info = document.createElement("p");
+    info.className = "mt-1.5 text-[12px] text-white/50";
+    info.textContent = `${k.terisi} dari ${k.kuota} terisi`;
+
+    li.append(kode, label, jalur, info);
     return { li, mulai: () => (batang.style.width = `${k.persen}%`) };
   }
 
