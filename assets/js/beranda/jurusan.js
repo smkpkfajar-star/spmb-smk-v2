@@ -113,9 +113,9 @@
           <ul class="mt-2.5 space-y-2 text-[15px]">${j.prospek.map((b) => `<li class="flex gap-2.5"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ink-900" aria-hidden="true"></span>${esc(b)}</li>`).join("")}</ul>
         </div>
       </div>
-      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-        <a href="${daftarUrl(j.id)}" class="btn inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink-900 px-6 text-[15px] font-semibold text-white">Daftar jurusan ${j.id} <span aria-hidden="true">→</span></a>
-        <a href="https://wa.me/${root.Pengaturan ? root.Pengaturan.waNomor() : "628823212784"}?text=${encodeURIComponent(`Halo, saya ingin konsultasi dengan guru kejuruan ${j.nama} (${j.id}).`)}" target="_blank" rel="noopener" class="btn inline-flex h-12 items-center justify-center rounded-full px-6 text-[15px] font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))]">Tanya guru ${j.id}</a>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:gap-4">
+        <a href="${daftarUrl(j.id)}" class="btn inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink-900 px-7 text-base font-semibold text-white">Daftar jurusan ${j.id} <span aria-hidden="true">→</span></a>
+        <a href="https://wa.me/${root.Pengaturan ? root.Pengaturan.waNomor() : "628823212784"}?text=${encodeURIComponent(`Halo, saya ingin konsultasi dengan guru kejuruan ${j.nama} (${j.id}).`)}" target="_blank" rel="noopener" class="btn inline-flex h-12 items-center justify-center rounded-full px-7 text-base font-semibold shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))]">Tanya guru ${j.id}</a>
       </div>`;
     panel.classList.add("jurusan-in");
   }
