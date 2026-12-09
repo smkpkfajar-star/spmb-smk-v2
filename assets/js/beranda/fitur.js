@@ -1,0 +1,108 @@
+/* ============================================================
+   fitur.js — pelengkap beranda (terinspirasi pola situs belajar daring):
+   1. "Cari minat": ketik/pilih minat → jurusan yang cocok dipilih otomatis.
+   2. Tombol WhatsApp melayang (bantuan) di pojok kanan bawah.
+   3. Tombol "Daftar sekarang" melayang setelah hero tidak terlihat.
+   Tanpa library. Tidak tampil di mode teras (kiosk).
+   ============================================================ */
+(function (root) {
+  // Kata kunci minat → jurusan (huruf kecil). Skor = jumlah kata kunci yang cocok.
+  const KATA = Object.freeze({
+    DKV: ["desain", "gambar", "menggambar", "ilustrasi", "foto", "fotografi", "video", "editing", "poster", "logo", "kreatif", "animasi", "konten", "branding", "seni", "visual"],
+    RPL: ["coding", "kode", "program", "pemrograman", "aplikasi", "web", "website", "game", "software", "komputer", "android", "data", "developer", "it"],
+    TITL: ["listrik", "instalasi", "panel", "kabel", "elektronik", "elektro", "energi", "surya", "tenaga", "lampu"],
+    TKR: ["mobil", "kendaraan", "roda", "otomotif", "bengkel", "mesin", "sasis", "kelistrikan"],
+    TSM: ["motor", "sepeda", "matic", "injeksi", "otomotif", "bengkel", "mesin", "balap"],
+  });
+
+  // Fungsi murni (dites): daftar id jurusan, kecocokan terbanyak lebih dulu
+  function cariJurusan(teks) {
+    const kata = String(teks == null ? "" : teks)
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!kata.length) return [];
+    return Object.keys(KATA)
+      .map((id) => ({ id, skor: kata.filter((k) => KATA[id].includes(k)).length }))
+      .filter((x) => x.skor > 0)
+      .sort((a, b) => b.skor - a.skor)
+      .map((x) => x.id);
+  }
+
+  root.MinatJurusan = { cariJurusan };
+  if (typeof document === "undefined") return;
+
+  const kiosk = () => document.documentElement.classList.contains("kiosk");
+
+  /* ---------- 1. Cari minat ---------- */
+  function pasangMinat() {
+    const form = document.getElementById("minatForm");
+    const input = document.getElementById("minatInput");
+    const hasil = document.getElementById("minatHasil");
+    if (!form || !input || !hasil) return;
+    const NAMA = { DKV: "Desain Komunikasi Visual", RPL: "Rekayasa Perangkat Lunak", TITL: "Teknik Instalasi Tenaga Listrik", TKR: "Teknik Kendaraan Ringan", TSM: "Teknik Sepeda Motor" };
+    function cari(teks) {
+      const r = cariJurusan(teks);
+      if (!String(teks).trim()) {
+        hasil.className = "hidden";
+        return;
+      }
+      if (!r.length) {
+        hasil.className = "mt-3 rounded-lg border border-hairline bg-warn-50 px-4 py-2.5 text-[14.5px] text-warn-700";
+        hasil.textContent = "Belum ketemu. Coba kata lain seperti desain, coding, listrik, mobil, atau motor.";
+        return;
+      }
+      const tab = document.querySelector(`[data-jurusan="${r[0]}"]`);
+      if (tab) tab.click();
+      hasil.className = "mt-3 rounded-lg border border-hairline bg-ok-50 px-4 py-2.5 text-[14.5px] text-ok-700";
+      hasil.textContent = `Cocok untukmu: ${NAMA[r[0]]} (${r[0]})` + (r.length > 1 ? `. Lihat juga: ${r.slice(1).join(", ")}.` : ".");
+    }
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      cari(input.value);
+    });
+    document.querySelectorAll("[data-minat]").forEach((b) =>
+      b.addEventListener("click", () => {
+        input.value = b.dataset.minat;
+        cari(b.dataset.minat);
+      })
+    );
+  }
+
+  /* ---------- 2 & 3. Tombol melayang ---------- */
+  function pasangMelayang() {
+    if (kiosk()) return;
+    const wa = document.createElement("a");
+    wa.href = "https://wa.me/628823212784";
+    wa.target = "_blank";
+    wa.rel = "noopener";
+    wa.setAttribute("aria-label", "Tanya panitia lewat WhatsApp");
+    wa.className = "btn fixed bottom-4 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-ink-900 text-white shadow-soft hover:opacity-90";
+    wa.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.6-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>';
+    wa.addEventListener("click", () => {
+      if (root.Pengaturan) wa.href = root.Pengaturan.waTautan("Halo panitia SPMB, saya ingin bertanya.");
+    });
+    document.body.appendChild(wa);
+
+    const pil = document.createElement("a");
+    pil.href = "daftar/index.html";
+    pil.setAttribute("data-spmb-daftar", "");
+    pil.className = "btn fixed bottom-4 left-1/2 z-30 hidden h-12 -translate-x-1/2 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand-600 px-6 text-[15px] font-semibold text-white shadow-soft";
+    pil.innerHTML = 'Daftar sekarang <span aria-hidden="true">→</span>';
+    document.body.appendChild(pil);
+
+    const hero = document.querySelector("main section");
+    if (hero && "IntersectionObserver" in root) {
+      new root.IntersectionObserver(([e]) => {
+        pil.classList.toggle("hidden", e.isIntersecting);
+        pil.classList.toggle("inline-flex", !e.isIntersecting);
+      }).observe(hero);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    pasangMinat();
+    pasangMelayang();
+  });
+})(typeof window !== "undefined" ? window : globalThis);
