@@ -150,3 +150,12 @@ test("peringatanBelumLunas: hanya saat Terdaftar padahal belum lunas", () => {
   assert.equal(peringatanBelumLunas("Terdaftar", {}, { statusBiayaDaftar: "Lunas" }), null);
   assert.equal(peringatanBelumLunas("Belum Terdaftar", {}, { statusBiayaDaftar: "Belum Bayar" }), null);
 });
+
+test("nisnTampil: dari baris sendiri atau dari Data_Pendaftar, nol di depan dikembalikan", () => {
+  const { nisnTampil } = ctx.window.AdminUI;
+  assert.equal(nisnTampil({ nisn: "0098765432" }), "0098765432");
+  assert.equal(nisnTampil({ nisn: 98765432 }), "0098765432");
+  assert.equal(nisnTampil({ _nisn: "0012345678" }), "0012345678");
+  assert.equal(nisnTampil({ nisn: "-", _nisn: "0012345678" }), "0012345678");
+  assert.equal(nisnTampil({}), "-");
+});

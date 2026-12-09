@@ -290,7 +290,13 @@
     return hasil;
   }
 
-  root.AdminUI = { hitungDiterima, ringkasPerubahan, teksDetailRiwayat, tabelEkspor, keteranganFilter, namaFileLaporan, cekUbahPetugas, cariNomorDobel, barisMilik, pesanNomorBaru, polaBunyi: () => polaBunyi(), URUTAN_JURUSAN, SARING_UMUM, opsiSaring, saringTambahan, isi, filterRows, changedFields, angkaRupiah, ketikRupiah, nilaiRupiah, peringatanBelumLunas, toCsv, badgeTone, paginate, sortRows, tabTitle, parseWaktu, formatWaktu, waktuKey, pageNumbers, tanggalWIB, filterTanggal };
+  // NISN untuk ditampilkan: dari baris itu sendiri, atau dari Data_Pendaftar (_nisn) bila sheetnya tidak punya kolom NISN.
+  // Nol di depan yang dibuang Google Sheets dikembalikan (10 angka).
+  function nisnTampil(r) {
+    const d = String((r && (r.nisn && r.nisn !== "-" ? r.nisn : r._nisn)) ?? "").replace(/\D/g, "");
+    return d ? d.padStart(10, "0") : "-";
+  }
+  root.AdminUI = { nisnTampil, hitungDiterima, ringkasPerubahan, teksDetailRiwayat, tabelEkspor, keteranganFilter, namaFileLaporan, cekUbahPetugas, cariNomorDobel, barisMilik, pesanNomorBaru, polaBunyi: () => polaBunyi(), URUTAN_JURUSAN, SARING_UMUM, opsiSaring, saringTambahan, isi, filterRows, changedFields, angkaRupiah, ketikRupiah, nilaiRupiah, peringatanBelumLunas, toCsv, badgeTone, paginate, sortRows, tabTitle, parseWaktu, formatWaktu, waktuKey, pageNumbers, tanggalWIB, filterTanggal };
   if (typeof document === "undefined") return;
 
   /* ---------- tampilan ---------- */
@@ -1539,7 +1545,7 @@
       });
       openDialog({
         title: config.editTitle(row),
-        subtitle: `${row.noPendaftaran || ""} · NISN ${row.nisn || "-"}`,
+        subtitle: `${row.noPendaftaran || ""} · NISN ${nisnTampil(row)}`,
         fields: config.fields,
         values: original,
         baris: row,

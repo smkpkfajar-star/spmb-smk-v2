@@ -481,7 +481,7 @@
             { id: "wa", label: "Chat ortu", get: (r) => (AdminUI.isi(r.tglFollowUpWa, "") ? "Sudah dihubungi" : "Belum dihubungi"), options: ["Belum dihubungi", "Sudah dihubungi"] },
           ],
           columns: [
-            { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "verifikasi")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}<br>NISN ${esc(r.nisn || "-")}</span>` },
+            { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "verifikasi")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}<br>NISN ${esc(AdminUI.nisnTampil(r))}</span>` },
             { label: "Jurusan", sortKey: "jurusan1", render: (r) => esc(r.jurusan1 || "-") + (r.jurusan2 && r.jurusan2 !== "-" ? `<br><span class="text-[13px] text-ink-500">Cadangan: ${esc(r.jurusan2)}</span>` : "") },
             { label: "Status verifikasi", sortKey: "statusPendaftaran", render: (r) => AdminUI.badge(r.statusPendaftaran || "Pending") + (r.statusPendaftaran === "Diterima" ? `<span class="mt-0.5 block text-[12px] font-medium text-ink-500">Tahap akhir</span>` : "") },
             { label: "Semua berkas", render: links },
@@ -576,7 +576,7 @@
             { id: "metode", label: "Metode", get: (r) => AdminUI.isi(r.metodePembayaran, "Belum diisi"), options: ["Belum diisi", "Tunai", "Transfer"] },
           ],
           columns: [
-            { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "keuangan")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}</span>` },
+            { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "keuangan")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}<br>NISN ${esc(AdminUI.nisnTampil(r))}</span>` },
             { label: "Potongan dari", wrap: true, render: (r) => (asal(r) ? `<b>${esc(asal(r))}</b>${jenis(r) === "Kartu bonus" ? `<span class="block text-[13px] text-ink-500">Kartu bonus · ${esc(AdminUI.isi(r.jenisPembawa, "Siswa"))}</span>` : ""}` : `<span class="text-ink-500">-</span>`) },
             { label: "Potongan", sortKey: "potonganBiaya", render: (r) => esc(rupiah(r.potonganBiaya)) },
             { label: "Status bayar", sortKey: "statusBiayaDaftar", render: (r) => AdminUI.badge(r.statusBiayaDaftar || "Belum Bayar") },
@@ -656,7 +656,7 @@
       async mount(app, profile) {
         const esc = Sheetson.escapeHtml;
         const hitung = (rows, field, value, fallback) => rows.filter((r) => (r[field] && r[field] !== "-" ? r[field] : fallback) === value).length;
-        // Data yang tampil sengaja hanya yang bersifat umum (tanpa NISN, alamat, nomor HP, catatan).
+        // Data yang tampil sengaja terbatas (tanpa alamat, nomor HP, catatan); NISN tampil agar tidak tertukar antarsiswa.
         AdminUI.modulePage({
           sheet: "Verifikasi_Berkas",
           bacaSaja: true,
@@ -671,7 +671,7 @@
           filter: { field: "statusPendaftaran", label: "Status pendaftaran", options: ["Pending", "Diverifikasi", "Diterima", "Ditolak", "Mengundurkan Diri"], labels: { "Mengundurkan Diri": "Mundur" } },
           saring: [],
           columns: [
-            { label: "Siswa", sortKey: "namaLengkap", render: (r) => `<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}</span>` },
+            { label: "Siswa", sortKey: "namaLengkap", render: (r) => `<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}<br>NISN ${esc(AdminUI.nisnTampil(r))}</span>` },
             { label: "Jurusan", sortKey: "jurusan1", render: (r) => esc(r.jurusan1 || "-") },
             { label: "Status", sortKey: "statusPendaftaran", render: (r) => AdminUI.badge(r.statusPendaftaran || "Pending") },
             { label: "Berkas", sortKey: "statusBerkas", render: (r) => AdminUI.badge(r.statusBerkas) },
@@ -771,7 +771,7 @@
             { id: "tulang", label: "Masalah tulang", get: (r) => AdminUI.isi(r.masalahTulang, "Belum diperiksa"), options: ["Belum diperiksa", ...TULANG.slice(1)] },
           ],
           columns: [
-            { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "fisik")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}</span>` },
+            { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "fisik")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}<br>NISN ${esc(AdminUI.nisnTampil(r))}</span>` },
             { label: "Tinggi / Berat", sortKey: "tinggiBadan", render: (r) => `${num(r.tinggiBadan, "cm")} / ${num(r.beratBadan, "kg")}` },
             { label: "Tato/Tindik", render: (r) => esc(r.tatoTindik || "-") },
             { label: "Buta warna", sortKey: "butaWarna", render: (r) => esc(ada(r.butaWarna) ? r.butaWarna : "-") },
