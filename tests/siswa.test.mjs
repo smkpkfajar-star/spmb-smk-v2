@@ -6,6 +6,7 @@ import vm from "node:vm";
 const ctx = { window: {} };
 vm.createContext(ctx);
 vm.runInContext(readFileSync(new URL("../assets/js/umum/sheetson.js", import.meta.url), "utf8"), ctx);
+vm.runInContext(readFileSync(new URL("../assets/js/umum/pembayaran.js", import.meta.url), "utf8"), ctx);
 vm.runInContext(readFileSync(new URL("../assets/js/siswa/siswa.js", import.meta.url), "utf8"), ctx);
 const { appendLine, findMyRow, nisnFromEmail } = ctx.window.Siswa;
 
@@ -172,4 +173,28 @@ test("pesanMundur: memuat nama, nomor, NISN dan alasan", () => {
   assert.match(t, /0012345678/);
   assert.match(t, /pindah kota/);
   assert.doesNotMatch(pesanMundur({ nisn: "1", nama: "B", no: "N" }), /Alasan/);
+});
+
+test("tindakanBerikut: menunjuk bagian yang harus dikerjakan siswa", () => {
+  const { tindakanBerikut } = ctx.window.Siswa;
+  const lengkap = { statusPendaftaran: "Diverifikasi", urlIjazah: "https://x/1", urlKk: "https://x/2", urlAkte: "https://x/3", urlTka: "https://x/4", urlPasFoto: "https://x/5" };
+  const bukti = "https://x/bukti.jpg";
+  // berkas belum lengkap -> unggah berkas (menyebut yang kurang)
+  const a = tindakanBerikut({ statusPendaftaran: "Pending", urlKk: "https://x/2" }, null);
+  assert.equal(a.target, "uploadBox");
+  assert.match(a.teks, /Akte/);
+  // berkas lengkap, belum pilih cara bayar -> bayar
+  assert.equal(tindakanBerikut(lengkap, { statusBiayaDaftar: "Belum Bayar" }).target, "bayarBox");
+  // transfer, sudah diverifikasi, belum unggah bukti -> unggah bukti
+  const t = tindakanBerikut(lengkap, { metodePembayaran: "Transfer", statusBiayaDaftar: "Belum Bayar" });
+  assert.equal(t.target, "bayarBox");
+  assert.match(t.judul, /bukti/i);
+  // bukti ditolak -> unggah ulang
+  assert.equal(tindakanBerikut(lengkap, { metodePembayaran: "Transfer", buktiTransfer: bukti, statusBukti: "Ditolak" }).target, "bayarBox");
+  // bukti menunggu verifikasi, tunai, lunas, mundur, tak ada data uang -> tidak ada tindakan
+  assert.equal(tindakanBerikut(lengkap, { metodePembayaran: "Transfer", buktiTransfer: bukti }), null);
+  assert.equal(tindakanBerikut(lengkap, { metodePembayaran: "Tunai", statusBiayaDaftar: "Belum Bayar" }), null);
+  assert.equal(tindakanBerikut(lengkap, { statusBiayaDaftar: "Lunas" }), null);
+  assert.equal(tindakanBerikut({ statusPendaftaran: "Mengundurkan Diri" }, null), null);
+  assert.equal(tindakanBerikut(lengkap, null), null);
 });

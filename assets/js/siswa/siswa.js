@@ -135,7 +135,24 @@
     return `Halo panitia SPMB, saya ingin mengundurkan diri dari pendaftaran.\n\nNama: ${nama}\nNo. Pendaftaran: ${no}\nNISN: ${nisn}${a ? `\nAlasan: ${a}` : ""}\n\nMohon diproses. Terima kasih.`;
   }
 
-  root.Siswa = { tandaPerubahan, pesanMundur, statusBerkasTampil, rincianProses, appendLine, findMyRow, nisnFromEmail, nadaStatus, langkahSiswa, STATUS_MUNDUR, bisaMundur, catatanMundur, catatanUntukSiswa };
+  // Satu hal yang paling perlu dikerjakan siswa sekarang: { target: id kotak, judul, teks } atau null
+  function tindakanBerikut(row, uang) {
+    if (!row || /^Mengundurkan Diri$/i.test(String(row.statusPendaftaran || "").trim())) return null;
+    const kurang = root.Sheetson.kurangBerkas(row);
+    if (kurang.length) return { target: "uploadBox", judul: "Lengkapi berkas kamu", teks: `Yang belum diunggah: ${kurang.join(", ")}. Boleh sebagian dulu, sisanya menyusul kapan saja.` };
+    const P = root.Pembayaran;
+    if (!uang || !P || P.lunas(uang)) return null;
+    const metode = String(uang.metodePembayaran || "").trim();
+    if (!/^(Tunai|Transfer)$/i.test(metode)) return { target: "bayarBox", judul: "Pilih cara pembayaran", teks: "Pilih Tunai di sekolah atau Transfer bank untuk biaya pendaftaran." };
+    if (/^Transfer$/i.test(metode) && P.transferDibuka(row.statusPendaftaran)) {
+      const st = P.statusBukti(uang);
+      if (st === "Belum ada") return { target: "bayarBox", judul: "Transfer lalu unggah bukti transfer", teks: "Transfer ke rekening sekolah, lalu unggah bukti transfernya." };
+      if (st === "Ditolak") return { target: "bayarBox", judul: "Unggah ulang bukti transfer", teks: "Bukti sebelumnya ditolak keuangan. Lihat alasannya, lalu unggah bukti yang benar." };
+    }
+    return null;
+  }
+
+  root.Siswa = { tindakanBerikut, tandaPerubahan, pesanMundur, statusBerkasTampil, rincianProses, appendLine, findMyRow, nisnFromEmail, nadaStatus, langkahSiswa, STATUS_MUNDUR, bisaMundur, catatanMundur, catatanUntukSiswa };
   if (typeof document === "undefined") return;
 
   /* ---------- halaman ---------- */
@@ -308,6 +325,38 @@
     isiDaftarBerkas(row, user);
     if (uangRow && root.Pembayaran) uangRow._dibuka = root.Pembayaran.transferDibuka(row.statusPendaftaran);
     isiBayar(uangRow, user, sudahMundur);
+    sorotTindakan(tindakanBerikut(row, uangRow), !senyap);
+  }
+
+  // Tandai satu bagian yang harus dikerjakan: spanduk emas di atas + kotak tujuan disorot.
+  // Saat pertama kali masuk, halaman langsung digulir ke kotak itu.
+  let sudahGulir = false;
+  const SOROT = ["border-2", "!border-gold-500", "!bg-[#FFF6DB]", "shadow-[0_0_0_4px_rgba(242,181,58,.28)]"];
+  function sorotTindakan(t, boleh) {
+    ["uploadBox", "bayarBox"].forEach((id) => $(id).classList.remove(...SOROT));
+    const box = $("tindakanBox");
+    if (!t) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    $(t.target).classList.add(...SOROT);
+    box.classList.remove("hidden");
+    box.innerHTML = `<div class="flex items-start gap-3 rounded-lg border-2 border-gold-500 bg-[#FDE9B0] p-4 text-[#3B2A00] sm:p-5">
+        <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#3B2A00] text-[15px] font-bold text-white" aria-hidden="true">!</span>
+        <div class="min-w-0 flex-1">
+          <p class="text-[12.5px] font-bold uppercase tracking-wide">Yang perlu kamu lakukan sekarang</p>
+          <p class="mt-0.5 text-[17px] font-bold leading-snug">${esc(t.judul)}</p>
+          <p class="mt-1 text-[14.5px] leading-snug">${esc(t.teks)}</p>
+          <button type="button" data-ke-tindakan class="mt-3 w-full rounded-full bg-[#3B2A00] px-5 py-3 text-[14.5px] font-semibold text-white hover:opacity-90 sm:w-auto sm:py-2.5">Kerjakan sekarang ↓</button>
+        </div>
+      </div>`;
+    const gulir = () => $(t.target).scrollIntoView({ behavior: "smooth", block: "start" });
+    box.querySelector("[data-ke-tindakan]").addEventListener("click", gulir);
+    if (boleh && !sudahGulir) {
+      sudahGulir = true;
+      setTimeout(gulir, 350);
+    }
   }
 
   /* ---------- pembayaran: tunai / transfer + bukti transfer ---------- */
@@ -541,6 +590,7 @@
       if (res.error) return msg(err, "NISN atau password salah. Lupa password? Hubungi panitia.", false);
       err.className = "hidden";
       user = res.data.user;
+      sudahGulir = false;
       $("password").value = "";
       loadHome(user);
     });
@@ -572,6 +622,7 @@
       await db().auth.signOut().catch(() => {});
       $("logoutBtn").disabled = false;
       user = null;
+      sudahGulir = false;
       $("uploadMsg").className = "hidden";
       $("buktiMsg").className = "hidden";
       $("nisn").value = "";
