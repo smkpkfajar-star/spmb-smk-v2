@@ -56,3 +56,8 @@ test("bagiPerTemplate membagi baris menurut template pertama yang cocok", () => 
   assert.equal(b.dilewati.length, 1);
   assert.equal(b.dilewati[0].id, 2);
 });
+
+test("isiPesan: {sisa} diisi sisa tagihan dalam rupiah", () => {
+  vm.runInContext(readFileSync(new URL("../assets/js/umum/pembayaran.js", import.meta.url), "utf8"), ctx);
+  assert.equal(M.isiPesan("Sisa {sisa}", { nominalBayar: 1000000 }), "Sisa Rp 3.850.000");
+});

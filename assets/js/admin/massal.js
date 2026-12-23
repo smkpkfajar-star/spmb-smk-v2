@@ -8,11 +8,12 @@
     return d.startsWith("0") ? "62" + d.slice(1) : d.startsWith("62") ? d : d ? "62" + d : "";
   };
 
-  // Penanda yang dikenal: {nama} {nomor} {catatan} {baris_catatan} (baris 'Catatan: …' yang hilang bila catatan kosong). Penanda lain dibiarkan apa adanya.
+  // Penanda yang dikenal: {nama} {nomor} {catatan} {baris_catatan} {sisa} (baris 'Catatan: …' yang hilang bila catatan kosong). Penanda lain dibiarkan apa adanya.
   function isiPesan(template, row) {
     const catatan = row.catatanAdmin && row.catatanAdmin !== "-" ? String(row.catatanAdmin).trim() : "";
     const nilai = { nama: row.namaLengkap || "", nomor: row.noPendaftaran || "", catatan, baris_catatan: catatan ? `Catatan: ${catatan}\n` : "" };
-    return String(template).replace(/\{(nama|nomor|catatan|baris_catatan)\}/g, (_, k) => nilai[k]);
+    const sisa = () => "Rp " + root.Pembayaran.sisa(row).toLocaleString("id-ID");
+    return String(template).replace(/\{(nama|nomor|catatan|baris_catatan|sisa)\}/g, (_, k) => (k === "sisa" ? sisa() : nilai[k]));
   }
 
   // Browser memblokir banyak jendela sekaligus, jadi tiap orang punya satu tautan yang dibuka satu per satu.

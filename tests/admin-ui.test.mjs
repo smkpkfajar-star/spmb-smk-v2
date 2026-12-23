@@ -159,3 +159,14 @@ test("nisnTampil: dari baris sendiri atau dari Data_Pendaftar, nol di depan dike
   assert.equal(nisnTampil({ nisn: "-", _nisn: "0012345678" }), "0012345678");
   assert.equal(nisnTampil({}), "-");
 });
+
+test("peringatanKuota: hanya saat jurusan penuh atau terlampaui", () => {
+  const daftar = [{ nisn: "1", jurusan1: "RPL" }, { nisn: "2", jurusan1: "RPL" }, { nisn: "3", jurusan1: "DKV" }];
+  const verif = daftar.map((r) => ({ nisn: r.nisn, statusPendaftaran: "Diterima" }));
+  const p = (kuota, j = "RPL") => ctx.window.AdminUI.peringatanKuota(j, kuota, verif, daftar);
+  assert.equal(p(3), "");
+  assert.equal(p(null), "");
+  assert.match(p(2), /RPL sekarang penuh: 2 dari 2/);
+  assert.match(p(1), /RPL terlampaui: 2 diterima, kuota 1/);
+  assert.equal(p(1, ""), "");
+});

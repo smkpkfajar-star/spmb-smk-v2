@@ -31,6 +31,9 @@
     if (n <= 0) return "Belum Bayar";
     return n >= BIAYA - (Number(potongan) || 0) ? "Lunas" : "Dicicil";
   }
+  // Sisa tagihan setelah potongan dan yang sudah dibayar
+  const angka = (v) => Number(String(v ?? "").replace(/\D/g, "")) || 0;
+  const sisa = (row) => (lunas(row) ? 0 : Math.max(0, BIAYA - angka(row && row.potonganBiaya) - angka(row && row.nominalBayar)));
   // Siswa boleh mengunggah/mengganti bukti selama belum lunas dan belum dinyatakan asli
   // dibuka (opsional) = transfer sudah dibuka untuk siswa ini; false = terkunci
   const bolehUnggah = (row, dibuka = true) => dibuka !== false && !lunas(row) && (dicicil(row) || statusBukti(row) !== "Terverifikasi");
@@ -83,5 +86,5 @@
     };
   }
 
-  root.Pembayaran = { STATUS_BUKTI, METODE, statusBukti, perluDicek, lunas, dicicil, BIAYA, statusDariNominal, bolehUnggah, perubahanUnggah, perubahanVerifikasi, transferDibuka, langkahTransfer, rekening, peringatanLunas, adaUrl };
+  root.Pembayaran = { STATUS_BUKTI, METODE, statusBukti, perluDicek, lunas, dicicil, BIAYA, statusDariNominal, sisa, bolehUnggah, perubahanUnggah, perubahanVerifikasi, transferDibuka, langkahTransfer, rekening, peringatanLunas, adaUrl };
 })(typeof window !== "undefined" ? window : globalThis);

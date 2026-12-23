@@ -105,9 +105,10 @@ test("rincianProses: pembayaran, voucher, tes fisik; catatan internal tidak ikut
   assert.deepEqual(ringkas(null, null, true), []);
   const uang = { statusBiayaDaftar: "Lunas", metodePembayaran: "Transfer", kodeVoucher: "-", statusVoucher: "Tidak Ada", potonganBiaya: 0, catatanBendahara: "rahasia" };
   assert.deepEqual(ringkas(uang, null, true), ["Pembayaran biaya pendaftaran=Lunas", "Metode pembayaran=Transfer"]);
-  assert.deepEqual(ringkas({ statusBiayaDaftar: "-" }, null, true), ["Pembayaran biaya pendaftaran=Belum Bayar"]);
+  assert.deepEqual(ringkas({ statusBiayaDaftar: "-" }, null, true), ["Pembayaran biaya pendaftaran=Belum Bayar", "Sisa tagihan=Rp 4.850.000"]);
+  assert.deepEqual([...rincianProses({ statusBiayaDaftar: "-" }, null, true, true)].length, 1); // mundur: tanpa tagihan
   const vc = { statusBiayaDaftar: "Belum Bayar", kodeVoucher: "HEMAT", statusVoucher: "Valid", potonganBiaya: 250000 };
-  assert.deepEqual(ringkas(vc, null, true), ["Pembayaran biaya pendaftaran=Belum Bayar", "Voucher HEMAT=Valid", "Potongan biaya=Rp 250.000"]);
+  assert.deepEqual(ringkas(vc, null, true), ["Pembayaran biaya pendaftaran=Belum Bayar", "Sisa tagihan=Rp 4.600.000", "Voucher HEMAT=Valid", "Potongan biaya=Rp 250.000"]);
   const fisik = { statusTesFisik: "Lulus Tes", tinggiBadan: 168, beratBadan: 55, ukuranSeragam: "L", tatoTindik: "Tidak Ada", catatanTesFisik: "rahasia" };
   assert.deepEqual(ringkas(null, fisik, true), ["Tes fisik=Lulus Tes", "Tinggi / berat badan=168 cm / 55 kg", "Ukuran seragam=L"]);
   assert.deepEqual(ringkas(null, { statusTesFisik: "Belum Tes", tinggiBadan: 0, beratBadan: 0, ukuranSeragam: "-" }, true), ["Tes fisik=Belum Tes"]);
