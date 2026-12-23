@@ -947,6 +947,7 @@
     });
     document.body.appendChild(overlay);
     overlay.querySelector("[data-tutup]").focus();
+    return overlay;
   }
 
   function downloadFile(filename, text, type = "text/csv;charset=utf-8") {
@@ -1150,10 +1151,12 @@
       <div id="filterAktif" class="mt-3 flex flex-wrap gap-1.5 empty:hidden"></div>
       <div id="newSlot"></div>
       <p id="count" class="mt-4 h-5 font-mono text-[12.5px] text-ink-500" aria-live="polite"></p>
+      <div id="massalBar" class="empty:hidden"></div>
       <div id="list" class="mt-2"><div class="space-y-2" aria-hidden="true">${'<div class="skeleton h-12"></div>'.repeat(8)}</div></div>
       <div id="pager" class="mt-4"></div>`;
 
-    const page = { rows: [], reload: () => load(true), rerender: render, segarkanAngka: () => renderStats(), pilihSaring: (id, nilai) => { pilihan[id] = nilai; state.page = 1; renderSaring(); render(); } };
+    const page = { rows: [], reload: () => load(true), rerender: render, segarkanAngka: () => renderStats(), pilihSaring: (id, nilai) => { pilihan[id] = nilai; state.page = 1; renderSaring(); render(); }, segarkan: () => { renderStats(); renderSaring(); render(); } };
+    const pilih = new Set(); // rowIndex baris yang dicentang (aksi massal)
     // Bawaan: pendaftar terbaru di atas
     const state = { page: 1, size: savedSize(), sortKey: "_waktu", sortDir: "desc" };
     const $q = app.querySelector("#q");
@@ -1185,6 +1188,7 @@
       r._jk = d.jenisKelamin || "";
       r._asal = d.asalSekolah || "";
       r._nisn = d.nisn || "";
+      r._waOrtu = d.waOrtu || "";
       const ss = d.status_siswa || d.statusSiswa; // kolom "Status_Siswa" di Data_Pendaftar dibaca Sheetson sebagai status_siswa
       r._resmi = ss && ss !== "-" ? ss : "";
       // status dari divisi lain (hanya dibaca): { Verifikasi_Berkas: baris, ... }
@@ -1269,6 +1273,7 @@
         (adaTanggal ? label("tanggal", `Tanggal daftar${rentang.replace(/^ · /, ": ")}`) : "");
       $count.textContent = `${rows.length} dari ${page.rows.length} pendaftar`;
       terakhir.rows = rows;
+      renderMassal();
       terakhir.keterangan = keteranganFilter([
         $f.value ? `${config.filter.label}: ${$f.value}` : "",
         ...saringAktif.map((d) => `${d.label}: ${pilihan[d.id]}`),
@@ -1280,6 +1285,10 @@
         $pager.innerHTML = "";
         return;
       }
+      const cek = (r) =>
+        config.massal
+          ? `<input type="checkbox" data-pilih="${esc(r.rowIndex)}" ${pilih.has(String(r.rowIndex)) ? "checked" : ""} class="mr-2 h-4 w-4 shrink-0 cursor-pointer align-middle accent-[#16523a]" aria-label="Pilih ${esc(r.namaLengkap || r.noPendaftaran || "siswa")}" />`
+          : "";
       const actionsHtml = (row) =>
         (config.bacaSaja
           ? `<button type="button" data-cetak="${esc(row.rowIndex)}" class="rounded-md px-3 py-1.5 text-[14px] font-medium shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Cetak bukti</button>`
@@ -1308,7 +1317,7 @@
                 .map(
                   (r) =>
                     `<tr data-rid="${esc(r.rowIndex)}" class="${eBaru(r) ? "bg-pink-100 hover:bg-pink-100" : (config.warnaBaris && config.warnaBaris(r)) || "bg-white even:bg-sand hover:bg-pink-50"}">${columns
-                      .map((c, i) => `<td class="border-b border-hairline bg-inherit px-4 py-2.5 align-middle ${i === 0 ? STICKY_L : c.wrap ? "min-w-[180px] max-w-[280px]" : "whitespace-nowrap"}">${i === 0 && eBaru(r) ? lencanaBaru : ""}${c.render(r)}</td>`)
+                      .map((c, i) => `<td class="border-b border-hairline bg-inherit px-4 py-2.5 align-middle ${i === 0 ? STICKY_L : c.wrap ? "min-w-[180px] max-w-[280px]" : "whitespace-nowrap"}">${i === 0 ? cek(r) : ""}${i === 0 && eBaru(r) ? lencanaBaru : ""}${c.render(r)}</td>`)
                       .join("")}<td class="border-b border-hairline bg-inherit px-3 py-2 align-middle ${STICKY_R}"><div class="flex justify-start gap-1 whitespace-nowrap">${actionsHtml(r)}</div></td></tr>`
                 )
                 .join("")}
@@ -1320,6 +1329,7 @@
           ${pg.items
             .map(
               (r) => `<article data-rid="${esc(r.rowIndex)}" class="p-4 ${eBaru(r) ? "bg-pink-100" : (config.warnaBaris && config.warnaBaris(r)) || ""}">
+                ${config.massal ? `<div class="pb-1">${cek(r)}<span class="text-[13px] text-ink-500">Pilih</span></div>` : ""}
                 ${eBaru(r) ? `<div data-baru class="pb-1">${lencanaBaru}</div>` : ""}
                 ${columns.map((c) => `<div class="flex justify-between gap-3 py-1.5"><span class="font-mono text-[12.8px] text-ink-500">${esc(c.label)}</span><span class="text-right text-[15px]">${c.render(r)}</span></div>`).join("")}
                 <div class="mt-3 flex flex-wrap gap-1">${actionsHtml(r)}</div>
@@ -1359,6 +1369,55 @@
           }
         </nav>`;
     }
+
+    /* ---------- aksi massal: pilih banyak baris, lalu jalankan satu aksi ---------- */
+    function renderMassal() {
+      if (!config.massal) return;
+      const $b = app.querySelector("#massalBar");
+      const ada = new Set(page.rows.map((r) => String(r.rowIndex)));
+      [...pilih].forEach((id) => !ada.has(id) && pilih.delete(id));
+      const hasil = terakhir.rows || [];
+      const semua = hasil.length > 0 && hasil.every((r) => pilih.has(String(r.rowIndex)));
+      const tombol = "rounded-full px-3.5 py-1.5 text-[13.5px] font-medium shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand";
+      const pilihSemua = hasil.length && !semua ? `<button type="button" data-pilih-semua class="${tombol}">Pilih semua ${hasil.length} hasil</button>` : "";
+      if (!pilih.size) {
+        $b.innerHTML = hasil.length ? `<div class="mt-1">${pilihSemua || `<button type="button" data-pilih-batal class="${tombol}">Batal pilih semua</button>`}</div>` : "";
+        return;
+      }
+      $b.innerHTML = `<div class="sticky top-[60px] z-[5] mt-1 flex flex-wrap items-center gap-2 rounded-lg border border-hairline bg-brand-50 px-3.5 py-2.5" role="region" aria-label="Aksi untuk baris terpilih">
+        <b class="mr-1 text-[14.5px]">${pilih.size} dipilih</b>
+        ${config.massal.aksi.map((a, i) => `<button type="button" data-massal="${i}" class="rounded-full bg-ink-900 px-3.5 py-1.5 text-[13.5px] font-medium text-white hover:opacity-90">${esc(a.label)}</button>`).join("")}
+        ${pilihSemua}
+        <button type="button" data-pilih-batal class="${tombol}">Batal pilih</button>
+      </div>`;
+    }
+    app.querySelector("#massalBar").addEventListener("click", async (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.pilihSemua !== undefined) (terakhir.rows || []).forEach((r) => pilih.add(String(r.rowIndex)));
+      else if (b.dataset.pilihBatal !== undefined) pilih.clear();
+      else if (b.dataset.massal !== undefined) {
+        const rows = page.rows.filter((r) => pilih.has(String(r.rowIndex)));
+        const aksi = config.massal.aksi[Number(b.dataset.massal)];
+        b.disabled = true;
+        try {
+          await aksi.jalankan(rows, page, (detail) => catatModul(`Massal: ${aksi.label}`, null, { keterangan: `${rows.length} pendaftar`, ...detail }));
+        } catch (err) {
+          toast(err.message || "Aksi massal gagal", "error");
+        }
+        b.disabled = false;
+        return;
+      }
+      render();
+    });
+    $list.addEventListener("change", (e) => {
+      const c = e.target.closest("input[data-pilih]");
+      if (!c) return;
+      c.checked ? pilih.add(c.dataset.pilih) : pilih.delete(c.dataset.pilih);
+      // centang yang sama di tampilan tabel dan kartu ikut sinkron
+      $list.querySelectorAll(`input[data-pilih="${CSS.escape(c.dataset.pilih)}"]`).forEach((x) => (x.checked = c.checked));
+      renderMassal();
+    });
 
     // Klik baris baru → warnanya jadi sama seperti baris lain (tanpa menggambar ulang tabel)
     const tandaiDilihat = (rid) => {
@@ -1813,5 +1872,5 @@
     return page;
   }
 
-  Object.assign(root.AdminUI, { bunyiNotif: () => { if (soundOn()) beep(); }, badge, toast, renderShell, setActiveNav, statCards, openDialog, openInfo, downloadFile, modulePage, watchNew, newBanner, stopAllWatchers, daftarPengamat, sinkronDiterima });
+  Object.assign(root.AdminUI, { muatSkrip, PUSTAKA, bunyiNotif: () => { if (soundOn()) beep(); }, badge, toast, renderShell, setActiveNav, statCards, openDialog, openInfo, downloadFile, modulePage, watchNew, newBanner, stopAllWatchers, daftarPengamat, sinkronDiterima });
 })(typeof window !== "undefined" ? window : globalThis);
