@@ -85,6 +85,7 @@
     const out = [];
     if (uang) {
       out.push({ label: "Pembayaran biaya pendaftaran", nilai: ada(uang.statusBiayaDaftar) ? uang.statusBiayaDaftar : "Belum Bayar" });
+      if (/^Dicicil$/i.test(uang.statusBiayaDaftar || "") && rupiahTeks(uang.nominalBayar)) out.push({ label: "Sudah dibayar", nilai: rupiahTeks(uang.nominalBayar), polos: true });
       if (ada(uang.metodePembayaran) && /Lunas/i.test(uang.statusBiayaDaftar || "")) out.push({ label: "Metode pembayaran", nilai: uang.metodePembayaran, polos: true });
       if (ada(uang.kodeVoucher) && uang.statusVoucher !== "Tidak Ada") {
         out.push({ label: `Voucher ${uang.kodeVoucher}`, nilai: ada(uang.statusVoucher) ? uang.statusVoucher : "Pending" });

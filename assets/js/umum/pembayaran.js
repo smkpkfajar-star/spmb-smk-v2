@@ -6,7 +6,7 @@
 
    Alur: siswa unggah bukti → "Menunggu verifikasi" → bendahara mencocokkan dengan
    mutasi rekening → "Terverifikasi" atau "Ditolak" (dengan alasan, siswa diminta unggah ulang).
-   Status LUNAS tidak pernah diubah otomatis; hanya bendahara yang menentukannya.
+   Verifikasi bukti tidak melunasi. Status Dicicil/Lunas mengikuti nominal yang diketik bendahara.
    ============================================================ */
 (function (root) {
   const STATUS_BUKTI = ["Belum ada", "Menunggu verifikasi", "Terverifikasi", "Ditolak"];
@@ -23,9 +23,17 @@
   const perluDicek = (row) => statusBukti(row) === "Menunggu verifikasi";
 
   const lunas = (row) => /^Lunas$/i.test(String((row && row.statusBiayaDaftar) ?? "").trim());
+  const dicicil = (row) => /^Dicicil$/i.test(String((row && row.statusBiayaDaftar) ?? "").trim());
+  const BIAYA = 4850000;
+  // Batas lunas = biaya dikurangi potongan (voucher / kartu bonus)
+  function statusDariNominal(nominal, potongan) {
+    const n = Number(nominal) || 0;
+    if (n <= 0) return "Belum Bayar";
+    return n >= BIAYA - (Number(potongan) || 0) ? "Lunas" : "Dicicil";
+  }
   // Siswa boleh mengunggah/mengganti bukti selama belum lunas dan belum dinyatakan asli
   // dibuka (opsional) = transfer sudah dibuka untuk siswa ini; false = terkunci
-  const bolehUnggah = (row, dibuka = true) => dibuka !== false && !lunas(row) && statusBukti(row) !== "Terverifikasi";
+  const bolehUnggah = (row, dibuka = true) => dibuka !== false && !lunas(row) && (dicicil(row) || statusBukti(row) !== "Terverifikasi");
 
   // Transfer baru dibuka setelah pendaftaran diverifikasi panitia (Diverifikasi / Diterima)
   const transferDibuka = (statusPendaftaran) => /^(Diverifikasi|Diterima)$/i.test(String(statusPendaftaran ?? "").trim());
@@ -75,5 +83,5 @@
     };
   }
 
-  root.Pembayaran = { STATUS_BUKTI, METODE, statusBukti, perluDicek, lunas, bolehUnggah, perubahanUnggah, perubahanVerifikasi, transferDibuka, langkahTransfer, rekening, peringatanLunas, adaUrl };
+  root.Pembayaran = { STATUS_BUKTI, METODE, statusBukti, perluDicek, lunas, dicicil, BIAYA, statusDariNominal, bolehUnggah, perubahanUnggah, perubahanVerifikasi, transferDibuka, langkahTransfer, rekening, peringatanLunas, adaUrl };
 })(typeof window !== "undefined" ? window : globalThis);

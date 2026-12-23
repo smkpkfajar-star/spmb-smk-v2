@@ -34,7 +34,7 @@
     if (sp === "Diterima") return { kode: "Sudah diterima", kurang: [] };
     const kurang = [];
     if (!(v.statusBerkas === "Berkas Terverifikasi" || sp === "Diverifikasi")) kurang.push("berkas");
-    if (isi(u.statusBiayaDaftar, "Belum Bayar") !== "Lunas") kurang.push("bayar");
+    if (!/^(Lunas|Dicicil)$/.test(u.statusBiayaDaftar)) kurang.push("bayar");
     if (isi(f.statusTesFisik, "Belum Tes") !== "Lulus Tes") kurang.push("tes fisik");
     return { kode: kurang.length ? "Belum lengkap" : "Siap diterima", kurang };
   }
@@ -922,12 +922,13 @@
             { label: "uang masuk", value: "Rp " + rows.reduce((n, r) => n + AdminUI.nilaiRupiah(r.nominalBayar), 0).toLocaleString("id-ID"), tone: "ok" },
             { label: "total", value: rows.length, filter: "" },
             { label: "lunas", value: hitung(rows, "statusBiayaDaftar", "Lunas", "Belum Bayar"), tone: "ok", filter: "Lunas" },
+            { label: "dicicil", value: hitung(rows, "statusBiayaDaftar", "Dicicil", "Belum Bayar"), tone: "info", filter: "Dicicil" },
             { label: "belum bayar", value: hitung(rows, "statusBiayaDaftar", "Belum Bayar", "Belum Bayar"), tone: "wait", filter: "Belum Bayar" },
             { label: "voucher terpakai", value: daftarVoucher.length ? `${Potongan.jumlahTerpakai(daftarVoucher, rows)} / ${daftarVoucher.length}` : "-", tone: "info" },
           ],
           title: "Keuangan & Voucher",
           intro: "Catat pembayaran dan potongan dari voucher atau kartu bonus.",
-          filter: { field: "statusBiayaDaftar", label: "Status bayar", options: ["Belum Bayar", "Lunas"] },
+          filter: { field: "statusBiayaDaftar", label: "Status bayar", options: ["Belum Bayar", "Dicicil", "Lunas"] },
           saring: [
             saringLengkap("keuangan"),
             { id: "siap", label: "Kesiapan (dari divisi lain)", get: kesiapan, options: ["Sudah siap diproses", "Menunggu berkas", "Menunggu tes fisik", "Tidak lulus tes", "Ditolak / mundur"] },
@@ -967,8 +968,8 @@
           ],
           editTitle: (r) => `Keuangan: ${r.namaLengkap || r.noPendaftaran}`,
           fields: [
-            { name: "statusBiayaDaftar", label: "Status pembayaran", type: "select", options: ["Belum Bayar", "Lunas"], peringatan: (v, baris, kini) => Pembayaran.peringatanLunas(v, { ...baris, ...kini }) },
-            { name: "nominalBayar", label: "Nominal dibayar", type: "rupiah", pastikan: true, help: "Total yang sudah dibayar sejauh ini, termasuk angsuran." },
+            { name: "statusBiayaDaftar", label: "Status pembayaran", type: "select", options: ["Belum Bayar", "Dicicil", "Lunas"], help: "Terisi otomatis dari Nominal dibayar. Mencicil atau lunas membuat siswa berstatus Diterima.", peringatan: (v, baris, kini) => Pembayaran.peringatanLunas(v, { ...baris, ...kini }) },
+            { name: "nominalBayar", label: "Nominal dibayar", type: "rupiah", pastikan: true, help: `Total yang sudah dibayar sejauh ini, termasuk angsuran. Lunas mulai Rp ${Pembayaran.BIAYA.toLocaleString("id-ID")} dikurangi potongan.` },
             { name: "metodePembayaran", label: "Metode pembayaran", type: "select", options: ["-", "Tunai", "Transfer"] },
             { name: "status_siswa", sheet: "Data_Pendaftar", bawaan: "Belum Terdaftar", label: "Status siswa", type: "select", options: ["Belum Terdaftar", "Terdaftar"], peringatan: AdminUI.peringatanBelumLunas, help: "Pilih Terdaftar bila siswa sudah resmi menjadi siswa. Siswa langsung melihatnya di Cek Status dan akunnya (setelah pengumuman)." },
             { name: "jenisPotongan", label: "Jenis potongan", type: "select", bawaan: "Tidak ada", options: Potongan.JENIS, pastikan: true,
@@ -1000,17 +1001,34 @@
               { label: "Cetak rekap kas", jalankan: (rows, pg, catat) => dialogRekapKas(rows, catat) },
             ],
           },
+          // Sudah mencicil atau lunas = Diterima (kecuali yang ditolak / mengundurkan diri)
+          afterSave: async (changes, row) => {
+            if (!("nominalBayar" in changes || "statusBiayaDaftar" in changes) || !(Pembayaran.lunas(row) || Pembayaran.dicicil(row))) return;
+            const v = DataDiri.cari(await Sheetson.getRows("Verifikasi_Berkas", { fresh: true }), row);
+            if (!v) throw new Error("Pembayaran tersimpan, tetapi baris verifikasi siswa tidak ditemukan. Tetapkan Diterima lewat Verifikasi Berkas.");
+            if (/^(Diterima|Ditolak|Mengundurkan Diri)$/i.test(String(v.statusPendaftaran || "").trim())) return;
+            await Sheetson.patchRow("Verifikasi_Berkas", v.rowIndex, { statusPendaftaran: "Diterima" });
+            AdminAuth.catat({ aksi: "Diterima otomatis (pembayaran)", modul: "Keuangan", sasaran: `${row.namaLengkap || ""} · ${row.noPendaftaran || ""}`, detail: { keterangan: row.statusBiayaDaftar } });
+          },
           actions: [{ label: "Periksa bukti transfer", show: (r) => Pembayaran.adaUrl(r.buktiTransfer), run: (r, pg) => periksaBukti(r, pg) }],
           // Nomor voucher diperiksa ulang dari data terbaru: petugas lain mungkin baru memakainya
           beforeSave: async (changes, row, after) => {
             const perluCek = after.jenisPotongan === "Voucher" && ("jenisPotongan" in changes || "kodeVoucher" in changes);
             const rows = perluCek ? await Sheetson.getRows("Keuangan_Voucher", { fresh: true }) : page.rows;
             const hasil = Potongan.susunPerubahan(changes, after, { daftar: daftarVoucher, rows, pembawa, rowIndex: row.rowIndex });
-            // Tanggal bayar otomatis: terisi saat pertama kali Lunas, dikosongkan bila dikembalikan ke Belum Bayar
-            // (kolom "tglBayar" harus ada di sheet Keuangan_Voucher; tanpa kolom itu rekap per tanggal tidak berfungsi)
-            if (hasil.statusBiayaDaftar === "Lunas" && !(row.tglBayar && row.tglBayar !== "-"))
+            // Status mengikuti nominal bila nominal/potongan diubah; tanpa itu pilihan bendahara dipakai (keringanan)
+            const nominalKini = AdminUI.nilaiRupiah(after.nominalBayar);
+            if ("nominalBayar" in hasil || ("potonganBiaya" in hasil && nominalKini > 0)) {
+              const status = Pembayaran.statusDariNominal(nominalKini, AdminUI.nilaiRupiah(after.potonganBiaya));
+              if (status !== (row.statusBiayaDaftar || "Belum Bayar")) hasil.statusBiayaDaftar = status;
+              else delete hasil.statusBiayaDaftar;
+            }
+            // Tanggal bayar = pembayaran terakhir (kolom "tglBayar" harus ada di sheet Keuangan_Voucher)
+            // shortcut: satu tanggal per siswa; rekap per tanggal menghitung total cicilannya, buat sheet riwayat bila perlu per angsuran
+            const statusBaru = hasil.statusBiayaDaftar || row.statusBiayaDaftar;
+            if (statusBaru === "Belum Bayar") hasil.statusBiayaDaftar && (hasil.tglBayar = "-");
+            else if (/^(Dicicil|Lunas)$/.test(statusBaru) && ("nominalBayar" in hasil || ("statusBiayaDaftar" in hasil && !(row.tglBayar && row.tglBayar !== "-"))))
               hasil.tglBayar = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-");
-            else if (hasil.statusBiayaDaftar === "Belum Bayar") hasil.tglBayar = "-";
             return hasil;
           },
         });
