@@ -27,7 +27,7 @@
   `;
   const bungkus = (judul, isi) => `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(judul)}</title><style>${GAYA}</style></head><body>${isi}</body></html>`;
 
-  function kartuPeserta(rows, { logo = "", tanggal = "" } = {}) {
+  function kartuPeserta(rows, { logo = "", tanggal = "", jadwal = "" } = {}) {
     const kartu = rows
       .map(
         (r) => `<div class="kartu">
@@ -36,7 +36,7 @@
         <dl><dt>Nama</dt><dd>${esc(r.namaLengkap || "-")}</dd>
         <dt>NISN</dt><dd>${esc(ada(r.nisn || r._nisn) || "-")}</dd>
         <dt>Pilihan 1</dt><dd>${esc(ada(r.jurusan1 || r._jurusan) || "-")}</dd>
-        <dt>Pilihan 2</dt><dd>${esc(ada(r.jurusan2) || "-")}</dd></dl>
+        <dt>Pilihan 2</dt><dd>${esc(ada(r.jurusan2) || "-")}</dd>${jadwal ? `<dt>Jadwal tes</dt><dd>${esc(jadwal)}</dd>` : ""}</dl>
         <p class="foot">Bawa kartu ini saat tes fisik dan daftar ulang. Dicetak ${esc(tanggal)}.</p></div>`
       )
       .join("");
@@ -71,18 +71,33 @@
     return out;
   }
 
-  function rekapKas(rows, { tanggal = "" } = {}) {
+  // "05-01-2027" atau "2027-01-05" → "2027-01-05"; selain itu ""
+  function tanggalISO(v) {
+    const t = String(v ?? "").trim();
+    let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    m = t.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+    return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "";
+  }
+
+  // Yang lunas dan tanggal bayarnya sama dengan `iso`; yang lunas tapi tanpa tanggal dihitung terpisah
+  function saringTanggalBayar(rows, iso) {
+    const lunas = rows.filter((r) => (ada(r.statusBiayaDaftar) || "Belum Bayar") === "Lunas");
+    return { cocok: lunas.filter((r) => tanggalISO(r.tglBayar) === iso), tanpaTanggal: lunas.filter((r) => !tanggalISO(r.tglBayar)).length };
+  }
+
+  function rekapKas(rows, { tanggal = "", judulTanggal = "" } = {}) {
     const k = hitungKas(rows);
     const lunas = rows.filter((r) => (ada(r.statusBiayaDaftar) || "Belum Bayar") === "Lunas");
     const baris = lunas
-      .map((r, i) => `<tr><td class="r">${i + 1}</td><td>${esc(r.namaLengkap || "-")}</td><td>${esc(r.noPendaftaran || "-")}</td><td>${esc(ada(r.metodePembayaran) || "-")}</td><td class="r">${rupiah(angka(r.potonganBiaya))}</td><td class="r">${rupiah(angka(r.nominalBayar))}</td></tr>`)
+      .map((r, i) => `<tr><td class="r">${i + 1}</td><td>${esc(r.namaLengkap || "-")}</td><td>${esc(r.noPendaftaran || "-")}</td><td>${esc(ada(r.metodePembayaran) || "-")}${ada(r.tglBayar) ? `<br><span style="color:#666;font-size:10px">${esc(r.tglBayar)}</span>` : ""}</td><td class="r">${rupiah(angka(r.potonganBiaya))}</td><td class="r">${rupiah(angka(r.nominalBayar))}</td></tr>`)
       .join("");
     const metode = Object.entries(k.perMetode)
       .map(([m, n]) => `<tr><td colspan="5">Subtotal ${esc(m)}</td><td class="r">${rupiah(n)}</td></tr>`)
       .join("");
     return bungkus(
       "Rekap kas",
-      `<h1>Rekap Kas Biaya Pendaftaran</h1><p class="sub">SPMB SMK Tamansiswa Jetis 2026/2027 · ${esc(tanggal)}</p>
+      `<h1>Rekap Kas Biaya Pendaftaran</h1><p class="sub">SPMB SMK Tamansiswa Jetis 2026/2027 · ${esc(judulTanggal ? judulTanggal + " · " : "")}dicetak ${esc(tanggal)}</p>
       <table><thead><tr><th>No</th><th>Nama</th><th>No. pendaftaran</th><th>Metode</th><th>Potongan</th><th>Dibayar</th></tr></thead>
       <tbody>${baris}${metode}<tr class="total"><td colspan="5">TOTAL UANG MASUK (${k.lunas} lunas)</td><td class="r">${rupiah(k.total)}</td></tr></tbody></table>
       <p class="foot">Belum bayar di daftar terpilih: ${k.belum} · Total potongan: ${rupiah(k.potongan)}</p>
@@ -106,5 +121,5 @@
     document.body.appendChild(f);
   }
 
-  root.Cetak = { kartuPeserta, daftarHadir, rekapKas, hitungKas, cetak };
+  root.Cetak = { kartuPeserta, daftarHadir, rekapKas, hitungKas, tanggalISO, saringTanggalBayar, cetak };
 })(typeof window !== "undefined" ? window : globalThis);

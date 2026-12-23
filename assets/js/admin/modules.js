@@ -193,16 +193,50 @@
     });
   }
   // ---------- cetak dokumen (kartu peserta, daftar hadir, rekap kas) ----------
-  function cetakDokumen(jenis, rows, catat, opsi) {
+  async function bacaTeksPengaturan(kunci) {
+    try {
+      const { data } = await AdminAuth.getClient().from("pengaturan").select("teks").eq("kunci", kunci).maybeSingle();
+      return (data && data.teks) || "";
+    } catch (_) {
+      return "";
+    }
+  }
+  async function cetakDokumen(jenis, rows, catat, opsi) {
     if (!root.Cetak) return AdminUI.toast("Fitur cetak belum termuat. Muat ulang halaman.", "error");
     const tanggal = AdminUI.formatWaktu(new Date().toISOString());
     const logo = new URL("../assets/img/logo.webp", root.location.href).href;
     const html =
-      jenis === "kartu" ? Cetak.kartuPeserta(rows, { logo, tanggal })
+      jenis === "kartu" ? Cetak.kartuPeserta(rows, { logo, tanggal, jadwal: await bacaTeksPengaturan("jadwal_tes") })
       : jenis === "hadir" ? Cetak.daftarHadir(rows, { judul: (opsi && opsi.judul) || "Tes Fisik", tanggal })
-      : Cetak.rekapKas(rows, { tanggal });
+      : Cetak.rekapKas(rows, { tanggal, judulTanggal: (opsi && opsi.judulTanggal) || "" });
     Cetak.cetak(html);
     catat({ perubahan: [`Cetak ${jenis === "kartu" ? "kartu peserta" : jenis === "hadir" ? "daftar hadir" : "rekap kas"}: ${rows.length} baris`] });
+  }
+  // Rekap kas: per tanggal bayar (kolom tglBayar, terisi otomatis saat Lunas) atau semua baris terpilih
+  function dialogRekapKas(rows, catat) {
+    const iso = new Date().toLocaleDateString("sv-SE");
+    const html = `<p class="text-[14px] text-ink-600">Dari <b>${rows.length}</b> baris terpilih. Hanya yang berstatus Lunas dicetak.</p>
+      <label for="rkTgl" class="mt-3 block text-[13px] font-medium text-ink-600">Tanggal bayar</label>
+      <input id="rkTgl" type="date" value="${iso}" class="mt-1 w-full rounded-md border border-line/60 bg-white px-3 py-2 text-[14.5px]" />
+      <p id="rkInfo" class="mt-2 text-[13px] text-ink-600" aria-live="polite"></p>
+      <button type="button" id="rkTanggal" class="mt-3 w-full rounded-full bg-ink-900 px-5 py-2.5 text-[14.5px] font-medium text-white hover:opacity-90">Cetak untuk tanggal itu</button>
+      <button type="button" id="rkSemua" class="mt-2 w-full rounded-full px-5 py-2.5 text-[14.5px] font-medium shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Cetak semua yang terpilih</button>`;
+    const overlay = AdminUI.openInfo({ title: "Cetak rekap kas", subtitle: `${rows.length} dipilih`, html });
+    const $tgl = overlay.querySelector("#rkTgl");
+    const $info = overlay.querySelector("#rkInfo");
+    const segarkan = () => {
+      const h = Cetak.saringTanggalBayar(rows, $tgl.value);
+      $info.textContent = `${h.cocok.length} lunas pada tanggal itu.${h.tanpaTanggal ? ` ${h.tanpaTanggal} lunas lain belum punya tanggal bayar (tercatat sebelum fitur ini); gunakan "semua yang terpilih" untuk menyertakannya.` : ""}`;
+    };
+    $tgl.addEventListener("change", segarkan);
+    segarkan();
+    overlay.querySelector("#rkTanggal").addEventListener("click", () => {
+      const h = Cetak.saringTanggalBayar(rows, $tgl.value);
+      if (!h.cocok.length) return void ($info.textContent = "Tidak ada pembayaran lunas pada tanggal itu.");
+      const [y, m, d] = $tgl.value.split("-");
+      cetakDokumen("kas", h.cocok, catat, { judulTanggal: `Tanggal bayar: ${d}-${m}-${y}` });
+    });
+    overlay.querySelector("#rkSemua").addEventListener("click", () => cetakDokumen("kas", rows, catat));
   }
   const PESAN_VERIFIKASI = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nKami dari Panitia SPMB SMK Tamansiswa Jetis terkait pendaftaran nomor *{nomor}*.\n{baris_catatan}\nTerima kasih.";
   const PESAN_DITERIMA = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nAlhamdulillah, berdasarkan hasil seleksi SPMB SMK Tamansiswa Jetis, pendaftar nomor *{nomor}* dinyatakan *DITERIMA*. Selamat!\n\nSilakan menghubungi panitia untuk informasi daftar ulang. Anda juga dapat melihat status di menu Cek Status pada situs pendaftaran.\n\nTerima kasih.";
@@ -848,6 +882,7 @@
           ekspor: [
             { label: "Status bayar", get: (r) => AdminUI.isi(r.statusBiayaDaftar, "Belum Bayar") },
             { label: "Nominal dibayar (Rp)", get: (r) => AdminUI.nilaiRupiah(r.nominalBayar), angka: true },
+            { label: "Tanggal bayar", get: (r) => r.tglBayar },
             { label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar") },
             { label: "Metode", get: (r) => r.metodePembayaran },
             { label: "Status bukti transfer", get: sBukti },
@@ -890,7 +925,7 @@
                   return dialogWaMassal(belum, pg, catat, { judul: "Ingatkan pembayaran", templates: [{ kunci: "bayar", label: "Pengingat bayar", isi: PESAN_BAYAR, untuk: () => true }], sheet: "Keuangan_Voucher", tandaiTanggal: false });
                 },
               },
-              { label: "Cetak rekap kas", jalankan: (rows, pg, catat) => cetakDokumen("kas", rows, catat) },
+              { label: "Cetak rekap kas", jalankan: (rows, pg, catat) => dialogRekapKas(rows, catat) },
             ],
           },
           actions: [{ label: "Periksa bukti transfer", show: (r) => Pembayaran.adaUrl(r.buktiTransfer), run: (r, pg) => periksaBukti(r, pg) }],
@@ -898,7 +933,13 @@
           beforeSave: async (changes, row, after) => {
             const perluCek = after.jenisPotongan === "Voucher" && ("jenisPotongan" in changes || "kodeVoucher" in changes);
             const rows = perluCek ? await Sheetson.getRows("Keuangan_Voucher", { fresh: true }) : page.rows;
-            return Potongan.susunPerubahan(changes, after, { daftar: daftarVoucher, rows, pembawa, rowIndex: row.rowIndex });
+            const hasil = Potongan.susunPerubahan(changes, after, { daftar: daftarVoucher, rows, pembawa, rowIndex: row.rowIndex });
+            // Tanggal bayar otomatis: terisi saat pertama kali Lunas, dikosongkan bila dikembalikan ke Belum Bayar
+            // (kolom "tglBayar" harus ada di sheet Keuangan_Voucher; tanpa kolom itu rekap per tanggal tidak berfungsi)
+            if (hasil.statusBiayaDaftar === "Lunas" && !(row.tglBayar && row.tglBayar !== "-"))
+              hasil.tglBayar = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-");
+            else if (hasil.statusBiayaDaftar === "Belum Bayar") hasil.tglBayar = "-";
+            return hasil;
           },
         });
 
@@ -1367,6 +1408,7 @@
             ...Object.fromEntries(SAKLAR.filter((k) => !k.perlu06 || peta.has(k.kunci)).map((k) => [k.kunci, saklarHtml(k)])),
             ...(lanjutan ? pengaturanLanjutanHtml(peta) : {}),
             ...(punya06 ? pengaturanTambahanHtml(peta) : {}),
+            ...(peta.has("jadwal_tes") ? { jadwal_tes: pengaturanJadwalTesHtml(peta) } : {}),
           };
           // Urutan tampil: yang paling mendesak / sering diubah di atas, yang jarang diubah di bawah
           const URUTAN_PENGATURAN = [
@@ -1378,6 +1420,7 @@
             "hasil_diumumkan", // umumkan hasil seleksi
             "kuota", // kuota per jurusan
             "popup_promo", // pop-up promo
+            "jadwal_tes", // jadwal tes yang dicetak di kartu peserta
             "kontak", // nomor WA & jam layanan (jarang)
             "pesan_perawatan", // teks layar perawatan (jarang)
           ];
@@ -1439,6 +1482,16 @@
               <div class="mt-3 flex items-center gap-3">${tombolSimpan("banner")}<span data-hasil class="text-[13.5px]" role="status"></span></div>
             </div>`,
           };
+        }
+        function pengaturanJadwalTesHtml(peta) {
+          const nilai = esc((peta.get("jadwal_tes") && peta.get("jadwal_tes").teks) || "");
+          return `
+            <div class="py-5" data-blok="jadwal_tes">
+              <label for="jadwalTes" class="text-[15.5px] font-semibold">Jadwal tes (untuk kartu peserta)</label>
+              <p class="mt-0.5 text-[14px] text-ink-600">Dicetak di kartu peserta, di bawah pilihan jurusan. Kosongkan bila belum ada jadwal.</p>
+              <input id="jadwalTes" type="text" maxlength="160" placeholder="Contoh: Senin, 12 Januari 2027, 08.00 WIB di SMK Tamansiswa Jetis" value="${nilai}" class="mt-3 ${kolom}" />
+              <div class="mt-3 flex items-center gap-3">${tombolSimpan("jadwal_tes")}<span data-hasil class="text-[13.5px]" role="status"></span></div>
+            </div>`;
         }
         function pengaturanTambahanHtml(peta) {
           const teks = (k) => esc((peta.get(k) && peta.get(k).teks) || "");
@@ -1523,6 +1576,10 @@
               }
               for (const [j, n] of Object.entries(nilai)) await simpanBaris("kuota_" + j, { angka: n });
               AdminAuth.catat({ aksi: "Ubah pengaturan situs", modul: "Superadmin", sasaran: "Kuota per jurusan", detail: { perubahan: ringkas } });
+            } else if (jenis === "jadwal_tes") {
+              const teks = document.getElementById("jadwalTes").value.trim();
+              await simpanBaris("jadwal_tes", { teks: teks || null });
+              AdminAuth.catat({ aksi: "Ubah pengaturan situs", modul: "Superadmin", sasaran: "Jadwal tes", detail: { keterangan: teks || "(dikosongkan)" } });
             } else if (jenis === "perawatan") {
               const teks = document.getElementById("pesanPerawatan").value.trim();
               await simpanBaris("pesan_perawatan", { teks: teks || null });

@@ -43,3 +43,34 @@ test("rekapKas menampilkan total dalam rupiah", () => {
   assert.match(h, /Rp 250\.000/);
   assert.match(h, /Tunai/);
 });
+
+test("tanggalISO membaca dd-mm-yyyy dan yyyy-mm-dd", () => {
+  assert.equal(C.tanggalISO("05-01-2027"), "2027-01-05");
+  assert.equal(C.tanggalISO("2027-01-05"), "2027-01-05");
+  assert.equal(C.tanggalISO("-"), "");
+  assert.equal(C.tanggalISO(undefined), "");
+});
+
+test("saringTanggalBayar hanya yang lunas pada tanggal itu", () => {
+  const rows = [
+    { statusBiayaDaftar: "Lunas", tglBayar: "05-01-2027" },
+    { statusBiayaDaftar: "Lunas", tglBayar: "06-01-2027" },
+    { statusBiayaDaftar: "Lunas", tglBayar: "-" },
+    { statusBiayaDaftar: "Belum Bayar", tglBayar: "05-01-2027" },
+  ];
+  const h = C.saringTanggalBayar(rows, "2027-01-05");
+  assert.equal(h.cocok.length, 1);
+  assert.equal(h.tanpaTanggal, 1);
+});
+
+test("kartuPeserta menampilkan jadwal tes bila ada, dan tidak bila kosong", () => {
+  const r = [{ namaLengkap: "Ani", noPendaftaran: "1" }];
+  assert.match(C.kartuPeserta(r, { jadwal: "Senin 12 Jan 2027, 08.00" }), /Senin 12 Jan 2027, 08\.00/);
+  assert.doesNotMatch(C.kartuPeserta(r, {}), /Jadwal tes/);
+});
+
+test("rekapKas memuat judul tanggal dan kolom tanggal bayar", () => {
+  const h = C.rekapKas([{ namaLengkap: "Ani", noPendaftaran: "1", statusBiayaDaftar: "Lunas", metodePembayaran: "Tunai", nominalBayar: "100000", potonganBiaya: "-", tglBayar: "05-01-2027" }], { tanggal: "x", judulTanggal: "Tanggal bayar: 5 Jan 2027" });
+  assert.match(h, /Tanggal bayar: 5 Jan 2027/);
+  assert.match(h, /05-01-2027/);
+});
