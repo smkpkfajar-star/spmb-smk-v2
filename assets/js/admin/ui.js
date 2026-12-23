@@ -1872,5 +1872,5 @@
     return page;
   }
 
-  Object.assign(root.AdminUI, { bunyiNotif: () => { if (soundOn()) beep(); }, badge, toast, renderShell, setActiveNav, statCards, openDialog, openInfo, downloadFile, modulePage, watchNew, newBanner, stopAllWatchers, daftarPengamat, sinkronDiterima });
+  Object.assign(root.AdminUI, { muatSkrip, PUSTAKA, bunyiNotif: () => { if (soundOn()) beep(); }, badge, toast, renderShell, setActiveNav, statCards, openDialog, openInfo, downloadFile, modulePage, watchNew, newBanner, stopAllWatchers, daftarPengamat, sinkronDiterima });
 })(typeof window !== "undefined" ? window : globalThis);

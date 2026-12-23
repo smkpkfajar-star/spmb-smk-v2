@@ -61,3 +61,31 @@ test("data kosong tidak error", () => {
   const t = T.hitung({ daftar: [], verif: [], uang: [], fisik: [] }, "superadmin");
   assert.ok(t.every((x) => x.jumlah === 0));
 });
+
+// ---- tren pendaftar per hari ----
+const parse = (v) => { const d = new Date(String(v).replace(" ", "T") + "+07:00"); return isNaN(d) ? null : d; };
+
+test("tren menghitung per hari WIB, mengisi hari kosong, dan menandai puncak", () => {
+  const daftar = [
+    { createdAt: "2027-01-10 23:30:00" }, // WIB 10 Jan
+    { createdAt: "2027-01-10 08:00:00" },
+    { createdAt: "2027-01-12 09:00:00" },
+    { createdAt: "rusak" }, // diabaikan
+  ];
+  const t = T.tren(daftar, { hari: 4, akhir: new Date("2027-01-12T10:00:00+07:00"), parse });
+  assert.equal(t.hari.length, 4);
+  assert.equal(t.hari[0].tanggal, "2027-01-09");
+  assert.equal(t.hari[1].jumlah, 2); // 10 Jan
+  assert.equal(t.hari[2].jumlah, 0); // 11 Jan kosong
+  assert.equal(t.hari[3].jumlah, 1);
+  assert.equal(t.total, 3);
+  assert.equal(t.puncak.tanggal, "2027-01-10");
+  assert.equal(t.puncak.jumlah, 2);
+});
+
+test("tren: data kosong tidak error", () => {
+  const t = T.tren([], { hari: 3, akhir: new Date("2027-01-12T10:00:00+07:00"), parse });
+  assert.equal(t.total, 0);
+  assert.equal(t.puncak, null);
+  assert.equal(t.hari.length, 3);
+});

@@ -209,6 +209,7 @@
   const PESAN_DITOLAK = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nTerima kasih telah mendaftar di SMK Tamansiswa Jetis. Mohon maaf, berdasarkan hasil seleksi SPMB, pendaftar nomor *{nomor}* belum dapat kami terima.\n{baris_catatan}\nKami mendoakan yang terbaik untuk ananda. Terima kasih.";
   const PESAN_BAYAR = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nKami dari Panitia SPMB SMK Tamansiswa Jetis. Pendaftaran nomor *{nomor}* belum tercatat lunas biaya pendaftarannya. Mohon diselesaikan sesuai ketentuan, atau abaikan pesan ini bila sudah membayar.\n\nTerima kasih.";
 
+  const KUNCI_CADANGAN = "spmb-admin-cadangan-terakhir";
   const MODULES = {
     "dashboard": {
       title: 'Dashboard',
@@ -235,6 +236,7 @@
           <div id="newSlot"></div>
           <div id="dobelSlot"></div>
           <div id="tugasSlot"></div>
+          <div id="trenSlot"></div>
           <div id="dashStats" class="mt-6"><div class="grid grid-cols-2 gap-4 sm:grid-cols-5" aria-hidden="true"><div class="skeleton h-16"></div><div class="skeleton h-16"></div><div class="skeleton h-16"></div><div class="skeleton h-16"></div><div class="skeleton h-16"></div></div></div>
 
           <div class="mt-8 grid gap-6 xl:grid-cols-[1fr_360px]">
@@ -273,6 +275,7 @@
           ]);
           renderDobel(daftar);
           renderTugas();
+          renderTren();
           const status = new Map(verif.map((r) => [r.noPendaftaran, r.statusPendaftaran]));
           const recent = [...daftar].sort((a, b) => AdminUI.waktuKey(b.createdAt) - AdminUI.waktuKey(a.createdAt)).slice(0, 10);
           $t.innerHTML = recent.length
@@ -290,10 +293,54 @@
                   .join("")}</tbody></table></div>`
             : `<div class="rounded-lg border border-dashed border-hairline p-10 text-center text-[15px] text-ink-500">Belum ada pendaftar.</div>`;
         }
+        // Grafik tren pendaftar per hari (SVG sederhana, tanpa pustaka)
+        let rentangTren = 14;
+        function renderTren() {
+          const $t = document.getElementById("trenSlot");
+          if (!root.Tugas || !data.daftar.length) { $t.innerHTML = ""; return; }
+          const t = root.Tugas.tren(data.daftar, { hari: rentangTren, parse: AdminUI.parseWaktu });
+          const maks = Math.max(1, ...t.hari.map((h) => h.jumlah));
+          const W = 560, H = 130, atas = 14, bawah = 22, lebarBar = W / t.hari.length;
+          const bar = t.hari
+            .map((h, i) => {
+              const tinggi = Math.round((h.jumlah / maks) * (H - atas - bawah));
+              const x = i * lebarBar + lebarBar * 0.15;
+              const puncak = t.puncak && h.tanggal === t.puncak.tanggal;
+              const label = `${Number(h.tanggal.slice(8))}/${Number(h.tanggal.slice(5, 7))}`;
+              return `<g><title>${label}: ${h.jumlah} pendaftar</title>
+                <rect x="${x.toFixed(1)}" y="${H - bawah - tinggi}" width="${(lebarBar * 0.7).toFixed(1)}" height="${Math.max(tinggi, h.jumlah ? 2 : 0)}" rx="2" fill="${puncak ? "#16523a" : "#7fb69b"}"/>
+                ${h.jumlah ? `<text x="${(x + lebarBar * 0.35).toFixed(1)}" y="${H - bawah - tinggi - 3}" text-anchor="middle" font-size="9" fill="#444">${h.jumlah}</text>` : ""}
+                ${t.hari.length <= 14 || i % 2 === 0 ? `<text x="${(x + lebarBar * 0.35).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="9" fill="#777">${label}</text>` : ""}</g>`;
+            })
+            .join("");
+          const rata = (t.total / t.hari.length).toFixed(1).replace(".", ",");
+          const pil = (n) => `<button type="button" data-tren="${n}" class="rounded-full px-3 py-1 text-[13px] font-medium ${n === rentangTren ? "bg-ink-900 text-white" : "shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand"}">${n} hari</button>`;
+          $t.innerHTML = `<section class="mt-8" aria-labelledby="trenJudul">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="trenJudul" class="text-[15px] font-semibold">Pendaftar per hari</h2>
+              <div class="flex gap-1">${pil(14)}${pil(30)}</div>
+            </div>
+            <div class="mt-3 rounded-lg border border-hairline bg-white p-4">
+              <svg viewBox="0 0 ${W} ${H}" class="w-full" role="img" aria-label="Grafik batang jumlah pendaftar per hari, ${rentangTren} hari terakhir">${bar}</svg>
+              <p class="mt-2 text-[13px] text-ink-600">${t.total} pendaftar dalam ${rentangTren} hari · rata-rata ${rata} per hari${t.puncak ? ` · terbanyak ${Number(t.puncak.tanggal.slice(8))}/${Number(t.puncak.tanggal.slice(5, 7))} (${t.puncak.jumlah})` : ""}</p>
+            </div></section>`;
+        }
+        document.getElementById("trenSlot").addEventListener("click", (e) => {
+          const b = e.target.closest("button[data-tren]");
+          if (!b) return;
+          rentangTren = Number(b.dataset.tren);
+          renderTren();
+        });
         // "Perlu ditindak": hitungan cepat sesuai peran, tiap kartu membuka modulnya
         function renderTugas() {
           const $g = document.getElementById("tugasSlot");
           const daftarTugas = root.Tugas ? root.Tugas.hitung(data, profile.role).filter((t) => t.jumlah > 0) : [];
+          if (profile.role === "superadmin") {
+            const terakhir = Number(localStorage.getItem(KUNCI_CADANGAN)) || 0;
+            const hari = terakhir ? Math.floor((Date.now() - terakhir) / 86400000) : null;
+            if (hari === null || hari >= 7)
+              daftarTugas.push({ label: hari === null ? "Data belum pernah dicadangkan" : `Cadangan terakhir ${hari} hari lalu`, jumlah: "!", href: "#superadmin", nada: "wait" });
+          }
           if (!daftarTugas.length) { $g.innerHTML = ""; return; }
           const warna = { wait: "text-amber-700", info: "text-sky-700", ok: "text-green-700" };
           $g.innerHTML = `<section class="mt-6" aria-labelledby="tugasJudul">
@@ -1545,6 +1592,35 @@
 
         /* ---------- unduh CSV ---------- */
         const unduh = document.getElementById("unduh");
+        const cad = document.createElement("button");
+        cad.type = "button";
+        cad.className = "rounded-full bg-ink-900 px-4 py-2.5 text-[15px] font-semibold text-white hover:opacity-90";
+        cad.textContent = "Cadangkan semua (1 file Excel)";
+        cad.addEventListener("click", async () => {
+          cad.disabled = true;
+          cad.textContent = "Menyiapkan cadangan…";
+          try {
+            await AdminUI.muatSkrip(AdminUI.PUSTAKA.xlsx[0]);
+            const X = root.XLSX;
+            const wb = X.utils.book_new();
+            let total = 0;
+            for (const s of SHEETS) {
+              const rows = await Sheetson.getRows(s, { fresh: true });
+              const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))].filter((k) => k !== "rowIndex" && !k.startsWith("_"));
+              X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([keys, ...rows.map((r) => keys.map((k) => r[k] ?? ""))]), s.slice(0, 31));
+              total += rows.length;
+            }
+            X.writeFile(wb, `Cadangan-SPMB-${today}.xlsx`);
+            localStorage.setItem(KUNCI_CADANGAN, String(Date.now()));
+            AdminUI.toast(`Cadangan tersimpan: ${SHEETS.length} sheet, ${total} baris.`);
+            AdminAuth.catat({ aksi: "Cadangkan semua data", modul: "Superadmin", sasaran: "Semua sheet", detail: { keterangan: `${total} baris` } });
+          } catch (e) {
+            AdminUI.toast(e.message, "error");
+          }
+          cad.disabled = false;
+          cad.textContent = "Cadangkan semua (1 file Excel)";
+        });
+        unduh.appendChild(cad);
         SHEETS.forEach((s) => {
           const b = document.createElement("button");
           b.type = "button";

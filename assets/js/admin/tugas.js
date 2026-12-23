@@ -41,5 +41,28 @@
       .map(([id, j]) => ({ id, label: j.label, href: j.href, nada: j.nada, jumlah: siswa.filter(j.uji).length }));
   }
 
-  root.Tugas = { hitung };
+  // Tren pendaftar per hari (hari kalender WIB) untuk N hari terakhir; hari tanpa pendaftar tetap muncul (jumlah 0).
+  function tren(daftar, { hari = 14, akhir = new Date(), parse } = {}) {
+    const wib = (d) => new Date(d.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    const per = new Map();
+    const hariAkhir = new Date(akhir.getTime());
+    const deret = [];
+    for (let i = hari - 1; i >= 0; i--) {
+      const key = wib(new Date(hariAkhir.getTime() - i * 86400000));
+      per.set(key, 0);
+      deret.push(key);
+    }
+    (daftar || []).forEach((r) => {
+      const d = parse ? parse(r.createdAt) : new Date(r.createdAt);
+      if (!d || isNaN(d)) return;
+      const k = wib(d);
+      if (per.has(k)) per.set(k, per.get(k) + 1);
+    });
+    const hasil = deret.map((tanggal) => ({ tanggal, jumlah: per.get(tanggal) }));
+    const total = hasil.reduce((n, h) => n + h.jumlah, 0);
+    const puncak = hasil.reduce((m, h) => (h.jumlah > (m ? m.jumlah : 0) ? h : m), null);
+    return { hari: hasil, total, puncak };
+  }
+
+  root.Tugas = { hitung, tren };
 })(typeof window !== "undefined" ? window : globalThis);
