@@ -42,3 +42,17 @@ test("{baris_catatan} hilang bila catatan kosong", () => {
   assert.equal(M.isiPesan("Hai\n{baris_catatan}Terima kasih", { catatanAdmin: "" }), "Hai\nTerima kasih");
   assert.equal(M.isiPesan("Hai\n{baris_catatan}Terima kasih", { catatanAdmin: "KK buram" }), "Hai\nCatatan: KK buram\nTerima kasih");
 });
+
+test("bagiPerTemplate membagi baris menurut template pertama yang cocok", () => {
+  const t = [
+    { kunci: "terima", untuk: (r) => r.statusPendaftaran === "Diterima" },
+    { kunci: "tolak", untuk: (r) => r.statusPendaftaran === "Ditolak" },
+  ];
+  const rows = [{ id: 1, statusPendaftaran: "Diterima" }, { id: 2, statusPendaftaran: "Pending" }, { id: 3, statusPendaftaran: "Ditolak" }, { id: 4, statusPendaftaran: "Diterima" }];
+  const b = M.bagiPerTemplate(rows, t);
+  assert.equal(b.kelompok.length, 2);
+  assert.equal(b.kelompok[0].rows.length, 2);
+  assert.equal(b.kelompok[1].rows.length, 1);
+  assert.equal(b.dilewati.length, 1);
+  assert.equal(b.dilewati[0].id, 2);
+});

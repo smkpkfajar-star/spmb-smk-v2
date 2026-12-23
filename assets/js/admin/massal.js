@@ -27,5 +27,17 @@
     return { siap, tanpaNomor };
   }
 
-  root.Massal = { toWa, isiPesan, susunAntrean };
+  // Beberapa template sekaligus (mis. Diterima / Ditolak): tiap baris memakai template pertama yang cocok;
+  // baris yang tidak cocok dengan template mana pun dilewati.
+  function bagiPerTemplate(rows, templates) {
+    const kelompok = templates.map((template) => ({ template, rows: [] }));
+    const dilewati = [];
+    rows.forEach((r) => {
+      const k = kelompok.find((x) => x.template.untuk(r));
+      (k ? k.rows : dilewati).push(r);
+    });
+    return { kelompok: kelompok.filter((k) => k.rows.length), dilewati };
+  }
+
+  root.Massal = { toWa, isiPesan, susunAntrean, bagiPerTemplate };
 })(typeof window !== "undefined" ? window : globalThis);
