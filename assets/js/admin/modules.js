@@ -169,7 +169,7 @@
       if (sd) baru.statusPendaftaran = sd;
       const $i = overlay.querySelector("#msInfo");
       if (!Object.keys(baru).length) return void ($i.textContent = "Pilih minimal satu status yang mau diubah.");
-      if (!confirm(`Ubah ${rows.length} siswa?\n${Object.entries(baru).map(([k, v]) => `${k} → ${v}`).join("\n")}`)) return;
+      if (!(await Dialog.confirm(`${Object.entries(baru).map(([k, v]) => `${k} → ${v}`).join("\n")}`, { judul: `Ubah ${rows.length} siswa?` }))) return;
       btn.disabled = true;
       let ok = 0, lewat = 0;
       const gagal = [];
@@ -490,7 +490,7 @@
           const g = grupDobel.find((x) => x.nomor === nomor);
           const orang = g && g.orang.find((r) => String(r.rowIndex) === String(rowIndex));
           if (!orang) return;
-          if (!confirm(`Beri nomor baru untuk ${orang.namaLengkap}?\n\nNomor ${nomor} tetap dipegang ${g.orang[0].namaLengkap} (daftar lebih dulu).\nNomor baru otomatis diganti di keempat sheet.`)) return;
+          if (!(await Dialog.confirm(`Nomor ${nomor} tetap dipegang ${g.orang[0].namaLengkap} (daftar lebih dulu).\nNomor baru otomatis diganti di keempat sheet.`, { judul: `Beri nomor baru untuk ${orang.namaLengkap}?` }))) return;
           btn.disabled = true;
           btn.textContent = "Memproses…";
           try {
@@ -1019,9 +1019,9 @@
               const { data, error } = await AdminAuth.getClient().from("pengaturan").select("angka").eq("kunci", `kuota_${jurusan.toLowerCase()}`).maybeSingle();
               if (error) throw error;
               const teks = AdminUI.peringatanKuota(jurusan, data && data.angka, verif, daftar);
-              if (teks) AdminUI.openInfo({ title: "Peringatan kuota", subtitle: `${row.namaLengkap || ""} · ${row.noPendaftaran || ""}`, html: `<p class="rounded-md bg-warn-50 px-3 py-2 text-[14.5px] font-semibold text-warn-700" role="alert">${esc(teks)}</p>` });
+              if (teks) Dialog.alert(teks, { judul: "Peringatan kuota", ket: `${row.namaLengkap || ""} · ${row.noPendaftaran || ""}` });
             } catch (_) {
-              AdminUI.openInfo({ title: "Kuota belum diperiksa", html: `<p class="text-[14.5px]">Pembayaran dan status Diterima tersimpan, tetapi kuota jurusan gagal diperiksa.</p>` });
+              Dialog.alert("Pembayaran dan status Diterima tersimpan, tetapi kuota jurusan gagal diperiksa.", { judul: "Kuota belum diperiksa" });
             }
           },
           actions: [{ label: "Periksa bukti transfer", show: (r) => Pembayaran.adaUrl(r.buktiTransfer), run: (r, pg) => periksaBukti(r, pg) }],
@@ -1731,8 +1731,8 @@
           if (!tombol) return;
           const k = SAKLAR.find((x) => x.kunci === tombol.dataset.saklar);
           const nilaiBaru = tombol.getAttribute("aria-checked") !== "true";
-          if (!nilaiBaru && k.tanyaMati && !window.confirm(k.tanyaMati)) return;
-          if (nilaiBaru && k.tanyaNyala && !window.confirm(k.tanyaNyala)) return;
+          if (!nilaiBaru && k.tanyaMati && !(await Dialog.confirm(k.tanyaMati, { jenis: "peringatan" }))) return;
+          if (nilaiBaru && k.tanyaNyala && !(await Dialog.confirm(k.tanyaNyala, { jenis: "peringatan" }))) return;
           tombol.disabled = true;
           const { data: u } = await db.auth.getUser();
           const { data, error } = await db

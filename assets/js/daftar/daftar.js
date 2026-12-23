@@ -194,7 +194,7 @@ function initFormValidationAndSubmit(sheetConfig, supabaseConfig) {
         const existingRecords = await fetchRecordByNisn(sheetConfig, nisnVal);
 
         if (existingRecords.length > 0) {
-          alert("Pendaftaran gagal! NISN tersebut sudah terdaftar di sistem.");
+          Dialog.alert("NISN tersebut sudah terdaftar di sistem.", { jenis: "gagal", judul: "Pendaftaran gagal" });
           setButtonLoading(
             submitBtn,
             false,
@@ -239,16 +239,17 @@ function initFormValidationAndSubmit(sheetConfig, supabaseConfig) {
         handleRegistrationSuccess(formData);
 
         if (formData.uploadError) {
-          alert(
+          Dialog.alert(
             "Pendaftaran Anda BERHASIL tersimpan, tetapi berkas gagal diunggah.\n\n" +
-              "Silakan susulkan berkas lewat akun siswa (login dengan NISN dan password tadi)."
+              "Silakan susulkan berkas lewat akun siswa (login dengan NISN dan password tadi).",
+            { judul: "Berkas belum terunggah" }
           );
         }
       } catch (error) {
         console.error("DETAIL ERROR:", error);
         if (error.userFacing) {
           hideUploadModal();
-          alert(error.message);
+          Dialog.alert(error.message, { jenis: "gagal", judul: "Pendaftaran gagal" });
         } else {
           showUploadError(error.message || "Terjadi kesalahan jaringan atau server.");
         }
@@ -1062,9 +1063,9 @@ async function sendDataToSheetson(config, data) {
 /* --- GENERATE PDF (assets/js/umum/bukti-pdf.js) --- */
 window.triggerDownloadPDF = function () {
   if (window.lastRegisteredData) {
-    window.BuktiPdf.unduh(window.lastRegisteredData, new URL("../siswa/", window.location.href).href).catch((e) => alert(e.message));
+    window.BuktiPdf.unduh(window.lastRegisteredData, new URL("../siswa/", window.location.href).href).catch((e) => Dialog.alert(e.message, { jenis: "gagal", judul: "Bukti PDF gagal dibuat" }));
   } else {
-    alert("Belum ada data pendaftaran aktif pada sesi ini.");
+    Dialog.alert("Belum ada data pendaftaran aktif pada sesi ini.");
   }
 };
 

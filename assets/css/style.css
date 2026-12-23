@@ -261,3 +261,9 @@ body {
 .promo-ringan .promo-bintang { text-shadow: none; }
 .promo-ringan .promo-kilap::before { animation-duration: 5.5s; }
 .promo-ringan .promo-kartu-belakang img { box-shadow: 0 0 0 4px rgba(247,200,105,.85); }
+
+/* Dialog & notifikasi (dialog.js) */
+@media (prefers-reduced-motion: no-preference) {
+  .dialog-pop[open] { animation: dialog-pop .18s ease-out; }
+  @keyframes dialog-pop { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+}

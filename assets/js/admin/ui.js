@@ -330,10 +330,10 @@
       el.setAttribute("role", "status");
       document.body.appendChild(el);
     }
-    el.textContent = message;
-    el.className =
-      "fixed bottom-5 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl px-5 py-3.5 text-center text-[15px] font-bold text-white shadow-soft " +
-      (type === "error" ? "bg-red-700" : "bg-ink-900");
+    const jenis = type === "error" ? "gagal" : "sukses";
+    el.className = "fixed bottom-5 left-1/2 z-[70] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-lg border border-hairline bg-white p-3 pr-5 text-[14.5px] font-semibold text-ink-900 shadow-soft";
+    el.innerHTML = `<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${type === "error" ? "bg-red-50 text-red-700" : "bg-ok-50 text-ok-700"}">${root.Dialog ? root.Dialog.ikon(jenis) : ""}</span><span></span>`;
+    el.lastChild.textContent = message;
     clearTimeout(el._t);
     el._t = setTimeout(() => el.remove(), 3500);
   }
@@ -1583,7 +1583,7 @@
 
     // Bukti pendaftaran (PDF F4) dibuat ulang dari data terbaru di sheet
     async function unduhBukti(row, btn, cetak) {
-      if (!root.BuktiPdf) return toast("Fitur bukti PDF belum termuat. Muat ulang halaman.");
+      if (!root.BuktiPdf) return toast("Fitur bukti PDF belum termuat. Muat ulang halaman.", "error");
       btn.disabled = true;
       try {
         // NISN lebih pasti (nomor pendaftaran bisa dobel); nomor dipakai bila NISN kosong
@@ -1596,7 +1596,7 @@
         toast(`Bukti pendaftaran ${cetak ? "dikirim ke printer" : "diunduh"}: ${data.namaLengkap || data.noPendaftaran}`);
         catatModul(cetak ? "Cetak bukti PDF" : "Unduh bukti PDF", row);
       } catch (err) {
-        toast(err.message || "Gagal membuat PDF");
+        toast(err.message || "Gagal membuat PDF", "error");
       }
       btn.disabled = false;
     }
