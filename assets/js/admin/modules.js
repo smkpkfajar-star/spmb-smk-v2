@@ -73,7 +73,7 @@
       rows.push(baris("Pembayaran", u ? AdminUI.badge(AdminUI.isi(u.statusBiayaDaftar, "Belum Bayar")) : tak));
     if (sendiri !== "fisik")
       rows.push(baris("Tes fisik", f ? AdminUI.badge(AdminUI.isi(f.statusTesFisik, "Belum Tes")) : tak));
-    rows.push(baris("Siswa resmi", AdminUI.badge(AdminUI.isi(r._resmi, "Belum Terdaftar"))));
+    if (sendiri !== "keuangan") rows.push(baris("Siswa resmi", AdminUI.badge(AdminUI.isi(r._resmi, "Belum Terdaftar"))));
     const kurang = kl.kurang.length ? `<p class="mt-1 text-[13px] text-ink-500">Yang masih kurang: ${esc(kl.kurang.join(", "))}.</p>` : "";
     const siap = sendiri === "keuangan" ? `<div class="mt-2 text-[13.5px]">${AdminUI.badge(kesiapan(r))}</div>` : "";
     return `<div class="rounded-md bg-sand px-3.5 py-3"><div class="font-semibold">${AdminUI.badge(kl.kode)}</div>${kurang}${siap}</div>
@@ -694,6 +694,7 @@
           filter: { field: "statusPendaftaran", label: "Status pendaftaran", options: ["Pending", "Diverifikasi", "Diterima", "Ditolak", "Mengundurkan Diri"], labels: { "Mengundurkan Diri": "Mundur" } },
           saring: [
             saringLengkap("verifikasi"),
+            { id: "siswa", label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar"), options: ["Belum Terdaftar", "Terdaftar"] },
             { id: "berkas", label: "Status berkas", get: (r) => AdminUI.isi(r.statusBerkas, "Belum diisi"), options: ["Belum Unggah", "Sebagian Unggah", "Sudah Unggah", "Gagal Unggah", "Berkas Terverifikasi", "Berkas Ditolak"] },
             { id: "catatan", label: "Catatan", get: (r) => (AdminUI.isi(r.catatanAdmin, "") ? "Ada catatan" : "Tanpa catatan"), options: ["Ada catatan", "Tanpa catatan"] },
             { id: "wa", label: "Chat ortu", get: (r) => (AdminUI.isi(r.tglFollowUpWa, "") ? "Sudah dihubungi" : "Belum dihubungi"), options: ["Belum dihubungi", "Sudah dihubungi"] },
@@ -703,6 +704,7 @@
             { label: "Jurusan", sortKey: "jurusan1", render: (r) => esc(r.jurusan1 || "-") + (r.jurusan2 && r.jurusan2 !== "-" ? `<br><span class="text-[13px] text-ink-500">Cadangan: ${esc(r.jurusan2)}</span>` : "") },
             { label: "Status verifikasi", sortKey: "statusPendaftaran", render: (r) => AdminUI.badge(r.statusPendaftaran || "Pending") + (r.statusPendaftaran === "Diterima" ? `<span class="mt-0.5 block text-[12px] font-medium text-ink-500">Tahap akhir</span>` : "") },
             { label: "Semua berkas", render: links },
+            { label: "Status siswa", sortKey: "_resmi", render: (r) => AdminUI.badge(AdminUI.isi(r._resmi, "Belum Terdaftar")) },
             kolomJenis("Ijazah / SKL", ["ijazah", "skl"]),
             ...Sheetson.JENIS_BERKAS.filter((j) => j.wajib).map((j) => kolomJenis(j.label, [j.id])),
             {
@@ -721,6 +723,7 @@
             { label: "Jurusan cadangan", get: (r) => r.jurusan2 },
             { label: "Status verifikasi", get: (r) => AdminUI.isi(r.statusPendaftaran, "Pending") },
             { label: "Status berkas", get: (r) => r.statusBerkas },
+            { label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar") },
             { label: "Catatan", get: (r) => r.catatanAdmin },
             { label: "Ortu dihubungi (WA)", get: (r) => r.tglFollowUpWa },
           ],
@@ -728,6 +731,7 @@
           fields: [
             { name: "statusBerkas", label: "Status berkas", type: "select", options: ["Belum Unggah", "Sebagian Unggah", "Sudah Unggah", "Gagal Unggah", "Berkas Terverifikasi", "Berkas Ditolak"] },
             { name: "statusPendaftaran", label: "Status pendaftaran", type: "select", options: ["Pending", "Diverifikasi", "Diterima", "Ditolak", "Mengundurkan Diri"], labels: { Diterima: "Diterima (tahap akhir)" }, peringatan: peringatanTahapAkhir, help: "Siswa melihat status ini di menu Cek Status. \"Mengundurkan Diri\" diisi otomatis saat siswa mundur sendiri; ubah kembali bila itu keliru." },
+            { name: "status_siswa", sheet: "Data_Pendaftar", bawaan: "Belum Terdaftar", label: "Status siswa", type: "select", options: ["Belum Terdaftar", "Terdaftar"], peringatan: AdminUI.peringatanBelumLunas, help: "Pilih Terdaftar bila siswa sudah resmi menjadi siswa. Diisi bagian verifikasi/sekretaris sebagai tahap akhir. Siswa melihatnya di Cek Status dan akunnya (setelah pengumuman)." },
             { name: "catatanAdmin", label: "Catatan untuk siswa", type: "textarea", help: "Contoh: Foto KK buram, mohon unggah ulang." },
           ],
           massal: {
@@ -932,7 +936,6 @@
           saring: [
             saringLengkap("keuangan"),
             { id: "siap", label: "Kesiapan (dari divisi lain)", get: kesiapan, options: ["Sudah siap diproses", "Menunggu berkas", "Menunggu tes fisik", "Tidak lulus tes", "Ditolak / mundur"] },
-            { id: "siswa", label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar"), options: ["Belum Terdaftar", "Terdaftar"] },
             { id: "potongan", label: "Jenis potongan", get: jenis, options: Potongan.JENIS },
             { id: "metode", label: "Metode", get: (r) => AdminUI.isi(r.metodePembayaran, "Belum diisi"), options: ["Belum diisi", "Tunai", "Transfer"] },
             { id: "bukti", label: "Bukti transfer", get: sBukti, options: ["Menunggu verifikasi", "Terverifikasi", "Ditolak", "Belum ada"] },
@@ -943,7 +946,6 @@
             { label: "Potongan", sortKey: "potonganBiaya", render: (r) => esc(rupiah(r.potonganBiaya)) },
             { label: "Status bayar", sortKey: "statusBiayaDaftar", render: (r) => AdminUI.badge(r.statusBiayaDaftar || "Belum Bayar") },
             { label: "Dibayar", sortKey: "nominalBayar", render: (r) => esc(rupiah(r.nominalBayar)) },
-            { label: "Status siswa", sortKey: "_resmi", render: (r) => AdminUI.badge(AdminUI.isi(r._resmi, "Belum Terdaftar")) },
             { label: "Metode", render: (r) => esc(r.metodePembayaran || "-") },
             { label: "Bukti transfer", render: (r) => {
                 const st = sBukti(r);
@@ -956,7 +958,6 @@
             { label: "Status bayar", get: (r) => AdminUI.isi(r.statusBiayaDaftar, "Belum Bayar") },
             { label: "Nominal dibayar (Rp)", get: (r) => AdminUI.nilaiRupiah(r.nominalBayar), angka: true },
             { label: "Tanggal bayar", get: (r) => r.tglBayar },
-            { label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar") },
             { label: "Metode", get: (r) => r.metodePembayaran },
             { label: "Status bukti transfer", get: sBukti },
             { label: "Jenis potongan", get: jenis },
@@ -971,7 +972,6 @@
             { name: "statusBiayaDaftar", label: "Status pembayaran", type: "select", options: ["Belum Bayar", "Dicicil", "Lunas"], help: "Terisi otomatis dari Nominal dibayar. Mencicil atau lunas membuat siswa berstatus Diterima.", peringatan: (v, baris, kini) => Pembayaran.peringatanLunas(v, { ...baris, ...kini }) },
             { name: "nominalBayar", label: "Nominal dibayar", type: "rupiah", pastikan: true, help: `Total yang sudah dibayar sejauh ini, termasuk angsuran. Lunas mulai Rp ${Pembayaran.BIAYA.toLocaleString("id-ID")} dikurangi potongan.` },
             { name: "metodePembayaran", label: "Metode pembayaran", type: "select", options: ["-", "Tunai", "Transfer"] },
-            { name: "status_siswa", sheet: "Data_Pendaftar", bawaan: "Belum Terdaftar", label: "Status siswa", type: "select", options: ["Belum Terdaftar", "Terdaftar"], peringatan: AdminUI.peringatanBelumLunas, help: "Pilih Terdaftar bila siswa sudah resmi menjadi siswa. Siswa langsung melihatnya di Cek Status dan akunnya (setelah pengumuman)." },
             { name: "jenisPotongan", label: "Jenis potongan", type: "select", bawaan: "Tidak ada", options: Potongan.JENIS, pastikan: true,
               saatGanti: (v) => ({ potonganBiaya: AdminUI.ketikRupiah(v === "Tidak ada" ? 0 : Potongan.NILAI) }) },
             { name: "kodeVoucher", label: "Nomor seri voucher", type: "text", baca: (v) => Potongan.seri(v) || v, rapikan: (v) => Potongan.seri(v) || v.trim(), pastikan: true,

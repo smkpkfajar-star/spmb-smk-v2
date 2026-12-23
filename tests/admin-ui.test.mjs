@@ -170,3 +170,10 @@ test("peringatanKuota: hanya saat jurusan penuh atau terlampaui", () => {
   assert.match(p(1), /RPL terlampaui: 2 diterima, kuota 1/);
   assert.equal(p(1, ""), "");
 });
+
+test("peringatanBelumLunas: di Verifikasi status bayar dibaca dari sheet Keuangan", () => {
+  const { peringatanBelumLunas } = ctx.window.AdminUI;
+  const baris = (s) => ({ _lintas: { Keuangan_Voucher: { statusBiayaDaftar: s } } });
+  assert.equal(peringatanBelumLunas("Terdaftar", baris("Lunas"), {}), null);
+  assert.match(peringatanBelumLunas("Terdaftar", baris("Belum Bayar"), {}).teks, /belum lunas/i);
+});
