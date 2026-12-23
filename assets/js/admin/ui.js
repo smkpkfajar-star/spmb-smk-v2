@@ -51,8 +51,10 @@
     return n > 0 ? n : 0;
   }
   // Keuangan: boleh dijadikan "Terdaftar" walau belum lunas (angsuran/keringanan), tapi diingatkan
-  function peringatanBelumLunas(nilai, _baris, kini) {
-    if (nilai !== "Terdaftar" || /^(Lunas|Dicicil)$/.test(kini.statusBiayaDaftar)) return null;
+  function peringatanBelumLunas(nilai, baris, kini) {
+    // Di modul Verifikasi status bayar ada di sheet Keuangan, bukan di isian dialog
+    const uang = (baris && baris._lintas && baris._lintas.Keuangan_Voucher) || {};
+    if (nilai !== "Terdaftar" || /^(Lunas|Dicicil)$/.test(kini.statusBiayaDaftar ?? uang.statusBiayaDaftar)) return null;
     return { nada: "akhir", teks: "Pembayaran belum lunas. Lanjutkan hanya bila siswa memang boleh terdaftar (angsuran atau keringanan)." };
   }
 
