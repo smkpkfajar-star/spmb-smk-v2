@@ -10,6 +10,7 @@ Semua skrip dijalankan lewat **Supabase → SQL Editor → New query → tempel 
 | `04-riwayat.sql` | Sesudah file 01 (jalankan ulang bila versi lama sudah pernah dijalankan). Tabel **riwayat** untuk *Superadmin → Riwayat aktivitas* (tampil langsung/realtime): catatan siapa melakukan apa di panel admin. Petugas hanya bisa menambah (nama/peran/waktu diisi server), hanya superadmin yang bisa membaca, tidak ada yang bisa mengubah/menghapus. Aman dijalankan ulang. |
 | `09-jadwal-tes.sql` | Sesudah file 03 & 06. Menambah baris **jadwal_tes** untuk kotak *Superadmin → Pengaturan situs → Jadwal tes*; isinya dicetak di kartu peserta. Aman dijalankan ulang. |
 | `10-ganti-nisn.sql` | Sesudah file 01. Membolehkan petugas verifikasi/superadmin mengganti NISN siswa (login ikut berganti, password tetap) lewat *Verifikasi Berkas → Ubah data*. Aman dijalankan ulang. |
+| `11-unggah-petugas.sql` | Sesudah file 01. Membolehkan petugas verifikasi/superadmin mengunggah berkas atas nama siswa (*Verifikasi Berkas → Unggah berkas*). Aman dijalankan ulang. |
 | `perawatan/hapus-data-tes.sql` | Hanya **sebelum pendaftaran resmi dibuka**: menghapus akun tes dan mengembalikan nomor tiap jurusan ke 001. **Hapus dulu semua baris TES di keempat sheet Google.** Dikunci: bila sudah ada pendaftar asli, penghitung nomor tidak akan dikembalikan. |
 
 > Jangan jalankan `perawatan/hapus-data-tes.sql` setelah pendaftaran resmi dibuka —

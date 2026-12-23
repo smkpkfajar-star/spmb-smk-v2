@@ -48,3 +48,20 @@ test("simpan: gagal di tengah jalan mengembalikan data dan akun", async () => {
   assert.equal(data.Verifikasi_Berkas[0].nisn, 12345678);
   assert.deepEqual(akun[1], ["0099999999", "0012345678"]);
 });
+
+test("unggahBerkas: menolak berkas salah, dan mengisi kolom serta status", async () => {
+  const tulis = [];
+  globalThis.Sheetson = {
+    getRow: async () => ({ urlKk: "https://x/kk.pdf" }),
+    patchRow: async (...a) => tulis.push(a),
+    statusBerkasDari: (r) => (r.urlKk && r.urlAkte ? "Sebagian Unggah" : "?"),
+  };
+  const storage = { upload: async () => ({}), getPublicUrl: (p) => ({ data: { publicUrl: "https://x/" + p } }) };
+  const isi = { storage, petugasId: "P", rowIndex: 3, jenis: { id: "akte", kolom: "urlAkte" } };
+  await assert.rejects(D.unggahBerkas({ ...isi, file: { name: "a.exe", size: 1 } }));
+  await assert.rejects(D.unggahBerkas({ ...isi, file: { name: "a.pdf", size: 6e6 } }));
+  const ubah = await D.unggahBerkas({ ...isi, file: { name: "a.PDF", size: 1 } });
+  assert.match(ubah.urlAkte, /^https:\/\/x\/petugas\/P\/akte-.*\.pdf$/);
+  assert.equal(ubah.statusBerkas, "Sebagian Unggah");
+  assert.equal(tulis.length, 1);
+});
