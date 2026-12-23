@@ -50,6 +50,9 @@ docs/                 design.md (panduan gaya) + catatan desain & rencana kerja
 | Riwayat aktivitas petugas (hanya superadmin) — dicatat lewat `AdminAuth.catat(...)`; tabel dibuat oleh `supabase/04-riwayat.sql`. Jangan pernah mencatat password. | `assets/js/admin/auth.js`, *Superadmin → Riwayat aktivitas* |
 | Gambar pop-up promo beranda (ubah `docs/desain/promo-tiket.html`, render ulang dengan `node docs/desain/render-tiket.mjs docs/desain/promo-tiket.html assets/img/promo-tiket.png <folder-profil-chrome>`) | `assets/img/promo-tiket.png` |
 | Unggah berkas: satu tombol → pop-up "Ambil foto" (kamera HP / webcam) atau "Pilih berkas"; foto dikecilkan maks. 2000 px | `assets/js/umum/pilih-berkas.js` |
+| Aksi massal admin (centang banyak baris): pesan WhatsApp massal & template, nomor WA | `assets/js/admin/massal.js`, `massal:` tiap modul di `modules.js` |
+| Dokumen cetak admin (kartu peserta, daftar hadir tes fisik, rekap kas) — tampilan & isi | `assets/js/admin/cetak.js` |
+| Daftar "Perlu ditindak" di Dashboard (aturan hitungan per peran) | `assets/js/admin/tugas.js` |
 | Kolom tabel admin, status, tombol | `assets/js/admin/modules.js` |
 | Tampilan tabel/filter admin (semua modul) | `assets/js/admin/ui.js` |
 | Kolom laporan Ekspor Excel/PDF | `ekspor: [...]` tiap modul di `assets/js/admin/modules.js` (kolom umum: `KOLOM_EKSPOR_UMUM` di `ui.js`) |

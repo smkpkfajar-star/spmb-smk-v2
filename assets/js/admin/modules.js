@@ -171,6 +171,18 @@
       btn.textContent = "Selesai";
     });
   }
+  // ---------- cetak dokumen (kartu peserta, daftar hadir, rekap kas) ----------
+  function cetakDokumen(jenis, rows, catat, opsi) {
+    if (!root.Cetak) return AdminUI.toast("Fitur cetak belum termuat. Muat ulang halaman.", "error");
+    const tanggal = AdminUI.formatWaktu(new Date().toISOString());
+    const logo = new URL("../assets/img/logo.webp", root.location.href).href;
+    const html =
+      jenis === "kartu" ? Cetak.kartuPeserta(rows, { logo, tanggal })
+      : jenis === "hadir" ? Cetak.daftarHadir(rows, { judul: (opsi && opsi.judul) || "Tes Fisik", tanggal })
+      : Cetak.rekapKas(rows, { tanggal });
+    Cetak.cetak(html);
+    catat({ perubahan: [`Cetak ${jenis === "kartu" ? "kartu peserta" : jenis === "hadir" ? "daftar hadir" : "rekap kas"}: ${rows.length} baris`] });
+  }
   const PESAN_VERIFIKASI = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nKami dari Panitia SPMB SMK Tamansiswa Jetis terkait pendaftaran nomor *{nomor}*.\n{baris_catatan}\nTerima kasih.";
   const PESAN_BAYAR = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nKami dari Panitia SPMB SMK Tamansiswa Jetis. Pendaftaran nomor *{nomor}* belum tercatat lunas biaya pendaftarannya. Mohon diselesaikan sesuai ketentuan, atau abaikan pesan ini bila sudah membayar.\n\nTerima kasih.";
 
@@ -618,6 +630,7 @@
             aksi: [
               { label: "Kirim WhatsApp", jalankan: (rows, pg, catat) => dialogWaMassal(rows, pg, catat, { judul: "Kirim WhatsApp ke orang tua", templateAwal: PESAN_VERIFIKASI, sheet: "Verifikasi_Berkas", tandaiTanggal: true }) },
               { label: "Ubah status", jalankan: (rows, pg, catat) => dialogStatusMassal(rows, pg, catat) },
+              { label: "Cetak kartu peserta", jalankan: (rows, pg, catat) => cetakDokumen("kartu", rows, catat) },
             ],
           },
           actions: [
@@ -791,6 +804,7 @@
                   return dialogWaMassal(belum, pg, catat, { judul: "Ingatkan pembayaran", templateAwal: PESAN_BAYAR, sheet: "Keuangan_Voucher", tandaiTanggal: false });
                 },
               },
+              { label: "Cetak rekap kas", jalankan: (rows, pg, catat) => cetakDokumen("kas", rows, catat) },
             ],
           },
           actions: [{ label: "Periksa bukti transfer", show: (r) => Pembayaran.adaUrl(r.buktiTransfer), run: (r, pg) => periksaBukti(r, pg) }],
@@ -979,6 +993,9 @@
             { label: "Seragam", sortKey: "ukuranSeragam", render: (r) => `<b>${esc(r.ukuranSeragam || "-")}</b>` + (r.tglUkurSeragam && r.tglUkurSeragam !== "-" ? `<br><span class="text-[13px] text-ink-500">${esc(r.tglUkurSeragam)}</span>` : "") },
             { label: "Catatan", wrap: true, render: (r) => esc(r.catatanTesFisik && r.catatanTesFisik !== "-" ? r.catatanTesFisik : "") },
           ],
+          massal: {
+            aksi: [{ label: "Cetak daftar hadir", jalankan: (rows, pg, catat) => cetakDokumen("hadir", rows, catat, { judul: "Tes Fisik" }) }],
+          },
           ekspor: [
             { label: "Tinggi (cm)", get: (r) => r.tinggiBadan, angka: true },
             { label: "Berat (kg)", get: (r) => r.beratBadan, angka: true },
