@@ -88,6 +88,92 @@
       mundur: baris.filter((x) => awal.test(x)).map((x) => x.replace(awal, "").trim()).join("\n"),
     };
   }
+  // ---------- aksi massal (dipakai modul Verifikasi & Keuangan) ----------
+  // Antrean WhatsApp: browser memblokir banyak jendela sekaligus, jadi petugas menekan "Kirim" per orang.
+  function dialogWaMassal(rows, page, catat, { judul, templateAwal, sheet, tandaiTanggal }) {
+    const esc = Sheetson.escapeHtml;
+    const { siap, tanpaNomor } = Massal.susunAntrean(rows, templateAwal);
+    const hariIni = () => new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-");
+    const html = `
+      <label for="massalPesan" class="text-[13px] font-medium text-ink-600">Isi pesan (boleh diubah). Penanda: {nama} {nomor} {catatan}</label>
+      <textarea id="massalPesan" rows="6" class="mt-1 w-full rounded-md border border-line/60 bg-white px-3 py-2 text-[14px] focus:border-ink-900 focus:outline-none">${esc(templateAwal)}</textarea>
+      <p class="mt-3 text-[13px] text-ink-600">${siap.length} orang tua bisa dikirimi. Tekan <b>Kirim</b> satu per satu; WhatsApp terbuka di tab baru.</p>
+      <ul class="mt-2 divide-y divide-hairline rounded-md border border-hairline">${siap
+        .map((x, i) => `<li class="flex items-center justify-between gap-2 px-3 py-2"><span class="min-w-0 text-[14px]"><b>${esc(x.row.namaLengkap || "-")}</b><br><span class="font-mono text-[12px] text-ink-500">${esc(x.row.noPendaftaran || "")}</span></span><button type="button" data-kirim="${i}" class="shrink-0 rounded-full bg-ink-900 px-3.5 py-1.5 text-[13.5px] font-medium text-white hover:opacity-90">Kirim</button></li>`)
+        .join("")}</ul>
+      ${tanpaNomor.length ? `<p class="mt-3 text-[13px] text-red-700">Tanpa nomor WA (dilewati): ${esc(tanpaNomor.map((r) => r.namaLengkap || r.noPendaftaran).join(", "))}</p>` : ""}`;
+    const overlay = AdminUI.openInfo({ title: judul, subtitle: `${rows.length} dipilih`, html, lebar: true });
+    let terkirim = 0;
+    overlay.addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-kirim]");
+      if (!b || b.disabled) return;
+      const x = siap[Number(b.dataset.kirim)];
+      const pesan = Massal.isiPesan(overlay.querySelector("#massalPesan").value, x.row);
+      window.open(`https://wa.me/${x.wa}?text=${encodeURIComponent(pesan)}`, "_blank", "noopener");
+      b.disabled = true;
+      b.textContent = "Terkirim ✓";
+      b.classList.replace("bg-ink-900", "bg-green-700");
+      terkirim++;
+      if (tandaiTanggal) {
+        try {
+          const tgl = hariIni();
+          await Sheetson.patchRow(sheet, x.row.rowIndex, { tglFollowUpWa: tgl });
+          x.row.tglFollowUpWa = tgl;
+          page.segarkan();
+        } catch (_) {
+          AdminUI.toast(`WhatsApp dibuka, tapi tanggal follow-up ${x.row.namaLengkap || ""} gagal disimpan.`, "error");
+        }
+      }
+      catat({ perubahan: [`Kirim WA: ${x.row.namaLengkap || x.row.noPendaftaran}`], terkirim });
+    });
+  }
+
+  // Ubah status banyak siswa sekaligus. "Diterima" sengaja tidak ada: tahap akhir harus diperiksa satu per satu.
+  function dialogStatusMassal(rows, page, catat) {
+    const esc = Sheetson.escapeHtml;
+    const sel = (id, label, opsi) => `<label for="${id}" class="mt-3 block text-[13px] font-medium text-ink-600">${label}</label>
+      <select id="${id}" class="mt-1 w-full rounded-md border border-line/60 bg-white px-3 py-2 text-[14.5px]"><option value="">(tidak diubah)</option>${opsi.map((o) => `<option>${esc(o)}</option>`).join("")}</select>`;
+    const html = `<p class="text-[14px] text-ink-600">Berlaku untuk <b>${rows.length}</b> siswa terpilih. Status "Diterima" harus diubah satu per satu karena ada pemeriksaan tahap akhir. Siswa yang sudah mengundurkan diri dilewati.</p>
+      ${sel("msBerkas", "Status berkas", ["Berkas Terverifikasi", "Berkas Ditolak", "Sudah Unggah", "Belum Unggah"])}
+      ${sel("msDaftar", "Status pendaftaran", ["Pending", "Diverifikasi", "Ditolak"])}
+      <p id="msInfo" class="mt-3 text-[13px] text-ink-600" aria-live="polite"></p>
+      <button type="button" id="msTerapkan" class="mt-3 w-full rounded-full bg-pink-500 px-5 py-2.5 text-[14.5px] font-medium text-white hover:opacity-90">Terapkan ke ${rows.length} siswa</button>`;
+    const overlay = AdminUI.openInfo({ title: "Ubah status massal", subtitle: `${rows.length} dipilih`, html });
+    overlay.querySelector("#msTerapkan").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const baru = {};
+      const sb = overlay.querySelector("#msBerkas").value;
+      const sd = overlay.querySelector("#msDaftar").value;
+      if (sb) baru.statusBerkas = sb;
+      if (sd) baru.statusPendaftaran = sd;
+      const $i = overlay.querySelector("#msInfo");
+      if (!Object.keys(baru).length) return void ($i.textContent = "Pilih minimal satu status yang mau diubah.");
+      if (!confirm(`Ubah ${rows.length} siswa?\n${Object.entries(baru).map(([k, v]) => `${k} → ${v}`).join("\n")}`)) return;
+      btn.disabled = true;
+      let ok = 0, lewat = 0;
+      const gagal = [];
+      for (const r of rows) {
+        if (r.statusPendaftaran === "Mengundurkan Diri") { lewat++; continue; }
+        $i.textContent = `Menyimpan ${ok + gagal.length + lewat + 1} dari ${rows.length}…`;
+        try {
+          await Sheetson.patchRow("Verifikasi_Berkas", r.rowIndex, baru);
+          Object.assign(r, baru);
+          ok++;
+        } catch (err) {
+          gagal.push(r.namaLengkap || r.noPendaftaran);
+        }
+      }
+      catat({ perubahan: Object.entries(baru).map(([k, v]) => `${k} → ${v}`), berhasil: ok, dilewati: lewat, gagal: gagal.length });
+      if ("statusPendaftaran" in baru) AdminUI.sinkronDiterima(page.rows, null);
+      page.segarkan();
+      $i.textContent = `Selesai: ${ok} diubah${lewat ? `, ${lewat} dilewati (mundur)` : ""}${gagal.length ? `, GAGAL: ${gagal.join(", ")}` : ""}.`;
+      btn.disabled = false;
+      btn.textContent = "Selesai";
+    });
+  }
+  const PESAN_VERIFIKASI = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nKami dari Panitia SPMB SMK Tamansiswa Jetis terkait pendaftaran nomor *{nomor}*.\n{baris_catatan}\nTerima kasih.";
+  const PESAN_BAYAR = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nKami dari Panitia SPMB SMK Tamansiswa Jetis. Pendaftaran nomor *{nomor}* belum tercatat lunas biaya pendaftarannya. Mohon diselesaikan sesuai ketentuan, atau abaikan pesan ini bila sudah membayar.\n\nTerima kasih.";
+
   const MODULES = {
     "dashboard": {
       title: 'Dashboard',
@@ -528,6 +614,12 @@
             { name: "statusPendaftaran", label: "Status pendaftaran", type: "select", options: ["Pending", "Diverifikasi", "Diterima", "Ditolak", "Mengundurkan Diri"], labels: { Diterima: "Diterima (tahap akhir)" }, peringatan: peringatanTahapAkhir, help: "Siswa melihat status ini di menu Cek Status. \"Mengundurkan Diri\" diisi otomatis saat siswa mundur sendiri; ubah kembali bila itu keliru." },
             { name: "catatanAdmin", label: "Catatan untuk siswa", type: "textarea", help: "Contoh: Foto KK buram, mohon unggah ulang." },
           ],
+          massal: {
+            aksi: [
+              { label: "Kirim WhatsApp", jalankan: (rows, pg, catat) => dialogWaMassal(rows, pg, catat, { judul: "Kirim WhatsApp ke orang tua", templateAwal: PESAN_VERIFIKASI, sheet: "Verifikasi_Berkas", tandaiTanggal: true }) },
+              { label: "Ubah status", jalankan: (rows, pg, catat) => dialogStatusMassal(rows, pg, catat) },
+            ],
+          },
           actions: [
             {
               label: "Chat ortu",
@@ -689,6 +781,18 @@
             { name: "potonganBiaya", label: "Potongan biaya (Rp)", type: "rupiah", help: "Cukup ketik angkanya, contoh 250000." },
             { name: "catatanBendahara", label: "Catatan bendahara", type: "textarea" },
           ],
+          massal: {
+            aksi: [
+              {
+                label: "Ingatkan bayar (WA)",
+                jalankan: (rows, pg, catat) => {
+                  const belum = rows.filter((r) => (r.statusBiayaDaftar && r.statusBiayaDaftar !== "-" ? r.statusBiayaDaftar : "Belum Bayar") !== "Lunas");
+                  if (!belum.length) return AdminUI.toast("Semua yang dipilih sudah lunas.", "error");
+                  return dialogWaMassal(belum, pg, catat, { judul: "Ingatkan pembayaran", templateAwal: PESAN_BAYAR, sheet: "Keuangan_Voucher", tandaiTanggal: false });
+                },
+              },
+            ],
+          },
           actions: [{ label: "Periksa bukti transfer", show: (r) => Pembayaran.adaUrl(r.buktiTransfer), run: (r, pg) => periksaBukti(r, pg) }],
           // Nomor voucher diperiksa ulang dari data terbaru: petugas lain mungkin baru memakainya
           beforeSave: async (changes, row, after) => {
