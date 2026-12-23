@@ -52,7 +52,7 @@
   }
   // Keuangan: boleh dijadikan "Terdaftar" walau belum lunas (angsuran/keringanan), tapi diingatkan
   function peringatanBelumLunas(nilai, _baris, kini) {
-    if (nilai !== "Terdaftar" || kini.statusBiayaDaftar === "Lunas") return null;
+    if (nilai !== "Terdaftar" || /^(Lunas|Dicicil)$/.test(kini.statusBiayaDaftar)) return null;
     return { nada: "akhir", teks: "Pembayaran belum lunas. Lanjutkan hanya bila siswa memang boleh terdaftar (angsuran atau keringanan)." };
   }
 
@@ -1649,6 +1649,7 @@
           renderStats();
           renderSaring();
           render();
+          if (config.afterSave) await config.afterSave(changes, row);
           if (hilang.length) {
             throw new Error(`${hilang.map((f) => f.label).join(", ")} belum tersimpan: tambahkan kolom "${hilang.map((f) => f.name).join('", "')}" di sheet ${config.sheet}. Isian lain sudah tersimpan.`);
           }

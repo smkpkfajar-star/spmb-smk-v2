@@ -57,11 +57,13 @@
     );
   }
 
+  const adaUang = (r) => /^(Lunas|Dicicil)$/.test(ada(r.statusBiayaDaftar));
+
   function hitungKas(rows) {
-    const out = { lunas: 0, belum: 0, total: 0, potongan: 0, perMetode: {} };
+    const out = { lunas: 0, dicicil: 0, belum: 0, total: 0, potongan: 0, perMetode: {} };
     rows.forEach((r) => {
-      if ((ada(r.statusBiayaDaftar) || "Belum Bayar") !== "Lunas") return void out.belum++;
-      out.lunas++;
+      if (!adaUang(r)) return void out.belum++;
+      out[ada(r.statusBiayaDaftar) === "Lunas" ? "lunas" : "dicicil"]++;
       const n = angka(r.nominalBayar);
       out.total += n;
       out.potongan += angka(r.potonganBiaya);
@@ -82,13 +84,13 @@
 
   // Yang lunas dan tanggal bayarnya sama dengan `iso`; yang lunas tapi tanpa tanggal dihitung terpisah
   function saringTanggalBayar(rows, iso) {
-    const lunas = rows.filter((r) => (ada(r.statusBiayaDaftar) || "Belum Bayar") === "Lunas");
+    const lunas = rows.filter(adaUang);
     return { cocok: lunas.filter((r) => tanggalISO(r.tglBayar) === iso), tanpaTanggal: lunas.filter((r) => !tanggalISO(r.tglBayar)).length };
   }
 
   function rekapKas(rows, { tanggal = "", judulTanggal = "" } = {}) {
     const k = hitungKas(rows);
-    const lunas = rows.filter((r) => (ada(r.statusBiayaDaftar) || "Belum Bayar") === "Lunas");
+    const lunas = rows.filter(adaUang);
     const baris = lunas
       .map((r, i) => `<tr><td class="r">${i + 1}</td><td>${esc(r.namaLengkap || "-")}</td><td>${esc(r.noPendaftaran || "-")}</td><td>${esc(ada(r.metodePembayaran) || "-")}${ada(r.tglBayar) ? `<br><span style="color:#666;font-size:10px">${esc(r.tglBayar)}</span>` : ""}</td><td class="r">${rupiah(angka(r.potonganBiaya))}</td><td class="r">${rupiah(angka(r.nominalBayar))}</td></tr>`)
       .join("");
@@ -99,7 +101,7 @@
       "Rekap kas",
       `<h1>Rekap Kas Biaya Pendaftaran</h1><p class="sub">SPMB SMK Tamansiswa Jetis 2026/2027 · ${esc(judulTanggal ? judulTanggal + " · " : "")}dicetak ${esc(tanggal)}</p>
       <table><thead><tr><th>No</th><th>Nama</th><th>No. pendaftaran</th><th>Metode</th><th>Potongan</th><th>Dibayar</th></tr></thead>
-      <tbody>${baris}${metode}<tr class="total"><td colspan="5">TOTAL UANG MASUK (${k.lunas} lunas)</td><td class="r">${rupiah(k.total)}</td></tr></tbody></table>
+      <tbody>${baris}${metode}<tr class="total"><td colspan="5">TOTAL UANG MASUK (${k.lunas} lunas, ${k.dicicil} dicicil)</td><td class="r">${rupiah(k.total)}</td></tr></tbody></table>
       <p class="foot">Belum bayar di daftar terpilih: ${k.belum} · Total potongan: ${rupiah(k.potongan)}</p>
       <p class="foot">Bendahara: ______________________ &nbsp;&nbsp; Mengetahui: ______________________</p>`
     );

@@ -81,3 +81,12 @@ test("bolehUnggah ikut aturan: butuh pendaftaran terverifikasi bila dikirim", ()
   assert.equal(P.bolehUnggah({}, true), true);
   assert.equal(P.bolehUnggah({}), true);
 });
+
+test("cicilan: status dari nominal dan potongan, bukti baru boleh diunggah", () => {
+  assert.equal(P.statusDariNominal(0, 0), "Belum Bayar");
+  assert.equal(P.statusDariNominal(1000000, 0), "Dicicil");
+  assert.equal(P.statusDariNominal(4850000, 0), "Lunas");
+  assert.equal(P.statusDariNominal(4750000, 100000), "Lunas");
+  assert.equal(P.statusDariNominal(4749999, 100000), "Dicicil");
+  assert.equal(P.bolehUnggah({ statusBiayaDaftar: "Dicicil", statusBukti: "Terverifikasi" }), true);
+});
