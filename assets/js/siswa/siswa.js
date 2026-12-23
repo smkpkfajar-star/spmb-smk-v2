@@ -81,11 +81,13 @@
   // Mengembalikan [{ label, nilai, nada? }]; kosong bila datanya belum terbaca.
   const ada = (v) => v !== undefined && v !== null && String(v).trim() !== "" && String(v).trim() !== "-";
   const rupiahTeks = (v) => (Number(v) > 0 ? "Rp " + Number(v).toLocaleString("id-ID") : "");
-  function rincianProses(uang, fisik, hasilDiumumkan) {
+  function rincianProses(uang, fisik, hasilDiumumkan, mundur) {
     const out = [];
     if (uang) {
       out.push({ label: "Pembayaran biaya pendaftaran", nilai: ada(uang.statusBiayaDaftar) ? uang.statusBiayaDaftar : "Belum Bayar" });
       if (/^Dicicil$/i.test(uang.statusBiayaDaftar || "") && rupiahTeks(uang.nominalBayar)) out.push({ label: "Sudah dibayar", nilai: rupiahTeks(uang.nominalBayar), polos: true });
+      const sisa = !mundur && root.Pembayaran ? root.Pembayaran.sisa(uang) : 0;
+      if (sisa > 0) out.push({ label: "Sisa tagihan", nilai: rupiahTeks(sisa), polos: true });
       if (ada(uang.metodePembayaran) && /Lunas/i.test(uang.statusBiayaDaftar || "")) out.push({ label: "Metode pembayaran", nilai: uang.metodePembayaran, polos: true });
       if (ada(uang.kodeVoucher) && uang.statusVoucher !== "Tidak Ada") {
         out.push({ label: `Voucher ${uang.kodeVoucher}`, nilai: ada(uang.statusVoucher) ? uang.statusVoucher : "Pending" });
@@ -292,7 +294,7 @@
     // Data berubah saat siswa sedang mengunggah: tunda ke putaran berikutnya
     if (senyap && (metodeTertunda || document.querySelector("#bayarBox button[disabled], #uploadBox button[disabled]"))) return;
     tandaTerakhir = tanda;
-    const rincian = rincianProses(uangRow, fisikRow, pengaturan ? pengaturan.hasilDiumumkan : undefined);
+    const rincian = rincianProses(uangRow, fisikRow, pengaturan ? pengaturan.hasilDiumumkan : undefined, /^Mengundurkan Diri$/i.test(String(row.statusPendaftaran || "").trim()));
     const dilihat = { ...(root.Pengaturan ? { ...row, statusPendaftaran: root.Pengaturan.statusTampil(row.statusPendaftaran) } : row), statusBerkas: statusBerkasTampil(row) };
     const catatan = row.catatanAdmin && row.catatanAdmin !== "-" && !/^Berkas gagal diunggah otomatis/.test(row.catatanAdmin) ? catatanUntukSiswa(row.catatanAdmin) : "";
     const nama = String(row.namaLengkap || "").trim();

@@ -90,3 +90,11 @@ test("cicilan: status dari nominal dan potongan, bukti baru boleh diunggah", () 
   assert.equal(P.statusDariNominal(4749999, 100000), "Dicicil");
   assert.equal(P.bolehUnggah({ statusBiayaDaftar: "Dicicil", statusBukti: "Terverifikasi" }), true);
 });
+
+test("sisa: biaya dikurangi potongan dan yang sudah dibayar; lunas = 0", () => {
+  assert.equal(P.sisa({}), 4850000);
+  assert.equal(P.sisa({ nominalBayar: 1000000, potonganBiaya: 100000 }), 3750000);
+  assert.equal(P.sisa({ nominalBayar: "Rp 1.000.000", potonganBiaya: "-" }), 3850000);
+  assert.equal(P.sisa({ statusBiayaDaftar: "Lunas", nominalBayar: 0 }), 0);
+  assert.equal(P.sisa({ nominalBayar: 9000000 }), 0);
+});

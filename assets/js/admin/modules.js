@@ -99,7 +99,7 @@
       const { siap, tanpaNomor } = Massal.susunAntrean(k.rows, k.template.isi);
       siap.forEach((x) => antrean.push({ ...x, ki }));
       return `<section class="mt-4">
-        <label for="massalPesan${ki}" class="text-[13px] font-medium text-ink-600">${esc(k.template.label)} · ${k.rows.length} orang. Isi pesan (boleh diubah). Penanda: {nama} {nomor} {baris_catatan}</label>
+        <label for="massalPesan${ki}" class="text-[13px] font-medium text-ink-600">${esc(k.template.label)} · ${k.rows.length} orang. Isi pesan (boleh diubah). Penanda: {nama} {nomor} {baris_catatan}${k.template.isi.includes("{sisa}") ? " {sisa}" : ""}</label>
         <textarea id="massalPesan${ki}" rows="6" class="mt-1 w-full rounded-md border border-line/60 bg-white px-3 py-2 text-[14px] focus:border-ink-900 focus:outline-none">${esc(k.template.isi)}</textarea>
         ${tanpaNomor.length ? `<p class="mt-1 text-[13px] text-red-700">Tanpa nomor WA (dilewati): ${esc(tanpaNomor.map((r) => r.namaLengkap || r.noPendaftaran).join(", "))}</p>` : ""}
       </section>`;
@@ -241,7 +241,7 @@
   const PESAN_VERIFIKASI = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nKami dari Panitia SPMB SMK Tamansiswa Jetis terkait pendaftaran nomor *{nomor}*.\n{baris_catatan}\nTerima kasih.";
   const PESAN_DITERIMA = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nAlhamdulillah, berdasarkan hasil seleksi SPMB SMK Tamansiswa Jetis, pendaftar nomor *{nomor}* dinyatakan *DITERIMA*. Selamat!\n\nSilakan menghubungi panitia untuk informasi daftar ulang. Anda juga dapat melihat status di menu Cek Status pada situs pendaftaran.\n\nTerima kasih.";
   const PESAN_DITOLAK = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nTerima kasih telah mendaftar di SMK Tamansiswa Jetis. Mohon maaf, berdasarkan hasil seleksi SPMB, pendaftar nomor *{nomor}* belum dapat kami terima.\n{baris_catatan}\nKami mendoakan yang terbaik untuk ananda. Terima kasih.";
-  const PESAN_BAYAR = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nKami dari Panitia SPMB SMK Tamansiswa Jetis. Pendaftaran nomor *{nomor}* belum tercatat lunas biaya pendaftarannya. Mohon diselesaikan sesuai ketentuan, atau abaikan pesan ini bila sudah membayar.\n\nTerima kasih.";
+  const PESAN_BAYAR = "Assalamualaikum / Selamat siang Bapak/Ibu orang tua dari *{nama}*.\n\nKami dari Panitia SPMB SMK Tamansiswa Jetis. Pendaftaran nomor *{nomor}* belum tercatat lunas biaya pendaftarannya. Sisa yang perlu dibayar: *{sisa}*. Mohon diselesaikan sesuai ketentuan, atau abaikan pesan ini bila sudah membayar.\n\nTerima kasih.";
 
   const KUNCI_CADANGAN = "spmb-admin-cadangan-terakhir";
   const MODULES = {
@@ -993,7 +993,7 @@
               {
                 label: "Ingatkan bayar (WA)",
                 jalankan: (rows, pg, catat) => {
-                  const belum = rows.filter((r) => (r.statusBiayaDaftar && r.statusBiayaDaftar !== "-" ? r.statusBiayaDaftar : "Belum Bayar") !== "Lunas");
+                  const belum = rows.filter((r) => Pembayaran.sisa(r) > 0);
                   if (!belum.length) return AdminUI.toast("Semua yang dipilih sudah lunas.", "error");
                   return dialogWaMassal(belum, pg, catat, { judul: "Ingatkan pembayaran", templates: [{ kunci: "bayar", label: "Pengingat bayar", isi: PESAN_BAYAR, untuk: () => true }], sheet: "Keuangan_Voucher", tandaiTanggal: false });
                 },
@@ -1004,11 +1004,25 @@
           // Sudah mencicil atau lunas = Diterima (kecuali yang ditolak / mengundurkan diri)
           afterSave: async (changes, row) => {
             if (!("nominalBayar" in changes || "statusBiayaDaftar" in changes) || !(Pembayaran.lunas(row) || Pembayaran.dicicil(row))) return;
-            const v = DataDiri.cari(await Sheetson.getRows("Verifikasi_Berkas", { fresh: true }), row);
+            const verif = await Sheetson.getRows("Verifikasi_Berkas", { fresh: true });
+            const v = DataDiri.cari(verif, row);
             if (!v) throw new Error("Pembayaran tersimpan, tetapi baris verifikasi siswa tidak ditemukan. Tetapkan Diterima lewat Verifikasi Berkas.");
             if (/^(Diterima|Ditolak|Mengundurkan Diri)$/i.test(String(v.statusPendaftaran || "").trim())) return;
             await Sheetson.patchRow("Verifikasi_Berkas", v.rowIndex, { statusPendaftaran: "Diterima" });
             AdminAuth.catat({ aksi: "Diterima otomatis (pembayaran)", modul: "Keuangan", sasaran: `${row.namaLengkap || ""} · ${row.noPendaftaran || ""}`, detail: { keterangan: row.statusBiayaDaftar } });
+            // Uang sudah masuk, jadi tetap Diterima; bendahara hanya diberi tahu bila kursi jurusannya habis
+            try {
+              v.statusPendaftaran = "Diterima";
+              const daftar = await Sheetson.getRows("Data_Pendaftar", { fresh: true });
+              const jurusan = String((DataDiri.cari(daftar, row) || {}).jurusan1 || "").trim().toUpperCase();
+              if (!jurusan) throw new Error("jurusan tidak ditemukan");
+              const { data, error } = await AdminAuth.getClient().from("pengaturan").select("angka").eq("kunci", `kuota_${jurusan.toLowerCase()}`).maybeSingle();
+              if (error) throw error;
+              const teks = AdminUI.peringatanKuota(jurusan, data && data.angka, verif, daftar);
+              if (teks) AdminUI.openInfo({ title: "Peringatan kuota", subtitle: `${row.namaLengkap || ""} · ${row.noPendaftaran || ""}`, html: `<p class="rounded-md bg-warn-50 px-3 py-2 text-[14.5px] font-semibold text-warn-700" role="alert">${esc(teks)}</p>` });
+            } catch (_) {
+              AdminUI.openInfo({ title: "Kuota belum diperiksa", html: `<p class="text-[14.5px]">Pembayaran dan status Diterima tersimpan, tetapi kuota jurusan gagal diperiksa.</p>` });
+            }
           },
           actions: [{ label: "Periksa bukti transfer", show: (r) => Pembayaran.adaUrl(r.buktiTransfer), run: (r, pg) => periksaBukti(r, pg) }],
           // Nomor voucher diperiksa ulang dari data terbaru: petugas lain mungkin baru memakainya

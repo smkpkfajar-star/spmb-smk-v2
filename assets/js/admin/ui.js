@@ -290,13 +290,20 @@
     return hasil;
   }
 
+  function peringatanKuota(jurusan, kuota, verif, daftar) {
+    if (!Number.isInteger(kuota) || !jurusan) return "";
+    const n = hitungDiterima(verif, daftar)[jurusan];
+    if (n > kuota) return `Kuota ${jurusan} terlampaui: ${n} diterima, kuota ${kuota}. Hubungi superadmin.`;
+    return n === kuota ? `Kuota ${jurusan} sekarang penuh: ${n} dari ${kuota} kursi.` : "";
+  }
+
   // NISN untuk ditampilkan: dari baris itu sendiri, atau dari Data_Pendaftar (_nisn) bila sheetnya tidak punya kolom NISN.
   // Nol di depan yang dibuang Google Sheets dikembalikan (10 angka).
   function nisnTampil(r) {
     const d = String((r && (r.nisn && r.nisn !== "-" ? r.nisn : r._nisn)) ?? "").replace(/\D/g, "");
     return d ? d.padStart(10, "0") : "-";
   }
-  root.AdminUI = { nisnTampil, hitungDiterima, ringkasPerubahan, teksDetailRiwayat, tabelEkspor, keteranganFilter, namaFileLaporan, cekUbahPetugas, cariNomorDobel, barisMilik, pesanNomorBaru, polaBunyi: () => polaBunyi(), URUTAN_JURUSAN, SARING_UMUM, opsiSaring, saringTambahan, isi, filterRows, changedFields, angkaRupiah, ketikRupiah, nilaiRupiah, peringatanBelumLunas, toCsv, badgeTone, paginate, sortRows, tabTitle, parseWaktu, formatWaktu, waktuKey, pageNumbers, tanggalWIB, filterTanggal };
+  root.AdminUI = { nisnTampil, hitungDiterima, peringatanKuota, ringkasPerubahan, teksDetailRiwayat, tabelEkspor, keteranganFilter, namaFileLaporan, cekUbahPetugas, cariNomorDobel, barisMilik, pesanNomorBaru, polaBunyi: () => polaBunyi(), URUTAN_JURUSAN, SARING_UMUM, opsiSaring, saringTambahan, isi, filterRows, changedFields, angkaRupiah, ketikRupiah, nilaiRupiah, peringatanBelumLunas, toCsv, badgeTone, paginate, sortRows, tabTitle, parseWaktu, formatWaktu, waktuKey, pageNumbers, tanggalWIB, filterTanggal };
   if (typeof document === "undefined") return;
 
   /* ---------- tampilan ---------- */
