@@ -74,3 +74,24 @@ test("rekapKas memuat judul tanggal dan kolom tanggal bayar", () => {
   assert.match(h, /Tanggal bayar: 5 Jan 2027/);
   assert.match(h, /05-01-2027/);
 });
+
+test("lulusTahap: hanya yang benar-benar lewat tahapnya", () => {
+  assert.ok(C.lulusTahap("berkas", { statusBerkas: "Berkas Terverifikasi", statusPendaftaran: "Pending" }));
+  assert.ok(C.lulusTahap("berkas", { statusPendaftaran: "Diverifikasi" }));
+  assert.equal(C.lulusTahap("berkas", { statusBerkas: "Sudah Unggah", statusPendaftaran: "Diterima" }), ""); // Diterima karena bayar ≠ berkas dicek
+  assert.equal(C.lulusTahap("berkas", { statusBerkas: "Berkas Terverifikasi", statusPendaftaran: "Ditolak" }), "");
+  assert.ok(C.lulusTahap("fisik", { statusTesFisik: "Lulus Tes" }));
+  assert.equal(C.lulusTahap("fisik", { statusTesFisik: "Tidak Lulus" }), "");
+  assert.equal(C.lulusTahap("bayar", { statusBiayaDaftar: "Belum Bayar" }), "");
+  assert.equal(C.lulusTahap("bayar", { statusBiayaDaftar: "Lunas" }), "Lunas");
+  assert.equal(C.lulusTahap("bayar", { statusBiayaDaftar: "Dicicil", nominalBayar: 1000000 }, 3850000), "Dicicil · sisa Rp 3.850.000");
+});
+
+test("buktiTahap: satu lembar per siswa yang lulus, data aman", () => {
+  const h = C.buktiTahap([{ namaLengkap: "<i>Ani</i>", noPendaftaran: "1", _nisn: "123", statusTesFisik: "Lulus Tes" }, { namaLengkap: "Budi", statusTesFisik: "Belum Tes" }], { tahap: "fisik", petugas: "Pak Joko" });
+  assert.equal((h.match(/class="kartu"/g) || []).length, 1);
+  assert.match(h, /Tes Fisik/);
+  assert.match(h, /Pak Joko/);
+  assert.match(h, /0000000123/);
+  assert.doesNotMatch(h, /<i>Ani|Budi/);
+});
