@@ -23,6 +23,7 @@
     .kartu .kop img { width: 30px; height: 30px } .kartu .kop b { color: #16523a; font-size: 12px } .kartu .kop span { font-size: 10px; color: #555; display: block }
     .kartu dl { margin: 0; display: grid; grid-template-columns: 78px 1fr; gap: 2px 6px } .kartu dt { color: #555 } .kartu dd { margin: 0; font-weight: 600 }
     .kartu .no { font: 700 15px "Courier New", monospace; color: #16523a; margin: 4px 0 }
+    .bukti .kartu { height: auto; min-height: 80mm }
     .total td { font-weight: 700; background: #f3f3f3 } .foot { margin-top: 14px; font-size: 11px; color: #555 }
   `;
   const bungkus = (judul, isi) => `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(judul)}</title><style>${GAYA}</style></head><body>${isi}</body></html>`;
@@ -107,6 +108,39 @@
     );
   }
 
+  /* ---------- bukti lulus tahap (dibawa siswa ke bidang berikutnya) ---------- */
+  const TAHAP = { berkas: "Verifikasi Berkas", fisik: "Tes Fisik", bayar: "Pembayaran" };
+  // Keterangan hasil bila siswa sudah lewat tahap itu; "" bila belum
+  function lulusTahap(tahap, r, sisa) {
+    const sp = ada(r.statusPendaftaran);
+    if (tahap === "berkas")
+      return !/^(Ditolak|Mengundurkan Diri)$/.test(sp) && (ada(r.statusBerkas) === "Berkas Terverifikasi" || sp === "Diverifikasi") ? "Berkas terverifikasi" : "";
+    if (tahap === "fisik") return ada(r.statusTesFisik) === "Lulus Tes" ? "Lulus tes fisik" : "";
+    if (tahap !== "bayar" || !adaUang(r)) return "";
+    return ada(r.statusBiayaDaftar) === "Lunas" || !sisa ? ada(r.statusBiayaDaftar) : `Dicicil · sisa ${rupiah(sisa)}`;
+  }
+
+  function buktiTahap(rows, { tahap, logo = "", tanggal = "", petugas = "", sisa = () => 0 } = {}) {
+    const lembar = rows
+      .map((r) => ({ r, hasil: lulusTahap(tahap, r, sisa(r)) }))
+      .filter((x) => x.hasil)
+      .map(({ r, hasil }) => {
+        const nisn = ada(r.nisn || r._nisn).replace(/\D/g, "");
+        return `<div class="kartu">
+        <div class="kop">${logo ? `<img src="${esc(logo)}" alt="">` : ""}<div><b>BUKTI LULUS TAHAP ${esc(TAHAP[tahap]).toUpperCase()}</b><span>SPMB SMK Tamansiswa Jetis · 2026/2027</span></div></div>
+        <div class="no">${esc(r.noPendaftaran || "-")}</div>
+        <dl><dt>Nama</dt><dd>${esc(r.namaLengkap || "-")}</dd>
+        <dt>NISN</dt><dd>${esc(nisn ? nisn.padStart(10, "0") : "-")}</dd>
+        <dt>Jurusan</dt><dd>${esc(ada(r.jurusan1 || r._jurusan) || "-")}</dd>
+        <dt>Tahap</dt><dd>${esc(TAHAP[tahap])}</dd>
+        <dt>Hasil</dt><dd>${esc(hasil)}</dd></dl>
+        <p class="foot">Dicetak ${esc(tanggal)}</p>
+        <p class="foot">Petugas: ${esc(petugas || "________________")}<br><br><br>Tanda tangan &amp; cap: ______________________</p></div>`;
+      })
+      .join("");
+    return bungkus(`Bukti ${TAHAP[tahap]}`, `<div class="kartu-grid bukti">${lembar}</div>`);
+  }
+
   // Cetak lewat iframe tersembunyi (tidak diblokir popup); dibersihkan setelah dialog cetak ditutup.
   function cetak(html) {
     const f = document.createElement("iframe");
@@ -123,5 +157,5 @@
     document.body.appendChild(f);
   }
 
-  root.Cetak = { kartuPeserta, daftarHadir, rekapKas, hitungKas, tanggalISO, saringTanggalBayar, cetak };
+  root.Cetak = { lulusTahap, buktiTahap, kartuPeserta, daftarHadir, rekapKas, hitungKas, tanggalISO, saringTanggalBayar, cetak };
 })(typeof window !== "undefined" ? window : globalThis);

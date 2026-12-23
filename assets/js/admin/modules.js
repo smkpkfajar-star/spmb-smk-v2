@@ -212,6 +212,20 @@
     Cetak.cetak(html);
     catat({ perubahan: [`Cetak ${jenis === "kartu" ? "kartu peserta" : jenis === "hadir" ? "daftar hadir" : "rekap kas"}: ${rows.length} baris`] });
   }
+  // Bukti lulus tahap: siswa membawanya ke bidang berikutnya, jadi tidak perlu ditanyakan lagi
+  function cetakBukti(tahap, rows, profile, modul) {
+    if (!root.Cetak) return AdminUI.toast("Fitur cetak belum termuat. Muat ulang halaman.", "error");
+    const sisa = (r) => (tahap === "bayar" ? Pembayaran.sisa(r) : 0);
+    const lulus = rows.filter((r) => Cetak.lulusTahap(tahap, r, sisa(r)));
+    if (!lulus.length) return AdminUI.toast("Belum ada siswa terpilih yang lulus tahap ini.", "error");
+    const logo = new URL("../assets/img/logo.webp", root.location.href).href;
+    Cetak.cetak(Cetak.buktiTahap(lulus, { tahap, logo, sisa, tanggal: AdminUI.formatWaktu(new Date().toISOString()), petugas: profile.nama_lengkap }));
+    if (lulus.length < rows.length) AdminUI.toast(`${rows.length - lulus.length} siswa dilewati karena belum lulus tahap ini.`, "error");
+    AdminAuth.catat({ aksi: "Cetak bukti tahap", modul, sasaran: lulus.length === 1 ? `${lulus[0].namaLengkap || ""} · ${lulus[0].noPendaftaran || ""}` : `${lulus.length} siswa` });
+  }
+  const aksiBukti = (tahap, profile, modul) => ({ label: "Cetak bukti tahap", show: (r) => !!(root.Cetak && Cetak.lulusTahap(tahap, r)), run: (r) => cetakBukti(tahap, [r], profile, modul) });
+  const massalBukti = (tahap, profile, modul) => ({ label: "Cetak bukti tahap", jalankan: (rows) => cetakBukti(tahap, rows, profile, modul) });
+
   // Rekap kas: per tanggal bayar (kolom tglBayar, terisi otomatis saat Lunas) atau semua baris terpilih
   function dialogRekapKas(rows, catat) {
     const iso = new Date().toLocaleDateString("sv-SE");
@@ -743,9 +757,11 @@
                 },
               },
               { label: "Cetak kartu peserta", jalankan: (rows, pg, catat) => cetakDokumen("kartu", rows, catat) },
+              massalBukti("berkas", profile, "Verifikasi"),
             ],
           },
           actions: [
+            aksiBukti("berkas", profile, "Verifikasi"),
             {
               label: "Ubah data",
               run: async (r, page) => {
@@ -987,6 +1003,7 @@
                 },
               },
               { label: "Cetak rekap kas", jalankan: (rows, pg, catat) => dialogRekapKas(rows, catat) },
+              massalBukti("bayar", profile, "Keuangan"),
             ],
           },
           // Sudah mencicil atau lunas = Diterima (kecuali yang ditolak / mengundurkan diri)
@@ -1012,7 +1029,7 @@
               Dialog.alert("Pembayaran dan status Diterima tersimpan, tetapi kuota jurusan gagal diperiksa.", { judul: "Kuota belum diperiksa" });
             }
           },
-          actions: [{ label: "Periksa bukti transfer", show: (r) => Pembayaran.adaUrl(r.buktiTransfer), run: (r, pg) => periksaBukti(r, pg) }],
+          actions: [{ label: "Periksa bukti transfer", show: (r) => Pembayaran.adaUrl(r.buktiTransfer), run: (r, pg) => periksaBukti(r, pg) }, aksiBukti("bayar", profile, "Keuangan")],
           // Nomor voucher diperiksa ulang dari data terbaru: petugas lain mungkin baru memakainya
           beforeSave: async (changes, row, after) => {
             const perluCek = after.jenisPotongan === "Voucher" && ("jenisPotongan" in changes || "kodeVoucher" in changes);
@@ -1213,8 +1230,9 @@
             { label: "Catatan", wrap: true, render: (r) => esc(r.catatanTesFisik && r.catatanTesFisik !== "-" ? r.catatanTesFisik : "") },
           ],
           massal: {
-            aksi: [{ label: "Cetak daftar hadir", jalankan: (rows, pg, catat) => cetakDokumen("hadir", rows, catat, { judul: "Tes Fisik" }) }],
+            aksi: [{ label: "Cetak daftar hadir", jalankan: (rows, pg, catat) => cetakDokumen("hadir", rows, catat, { judul: "Tes Fisik" }) }, massalBukti("fisik", profile, "Tes Fisik")],
           },
+          actions: [aksiBukti("fisik", profile, "Tes Fisik")],
           ekspor: [
             { label: "Tinggi (cm)", get: (r) => r.tinggiBadan, angka: true },
             { label: "Berat (kg)", get: (r) => r.beratBadan, angka: true },
