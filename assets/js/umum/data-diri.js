@@ -85,5 +85,22 @@
     tulis.forEach((t) => Object.assign(t.row, t.data));
   }
 
-  root.DataDiri = { KOLOM, perubahan, cari, simpan };
+  // Petugas mengunggah berkas atas nama siswa. Berkas baru menggantikan yang lama pada jenis yang sama,
+  // dan status berkas dihitung ulang (keputusan lama tidak berlaku lagi karena isinya berubah).
+  async function unggahBerkas({ storage, petugasId, rowIndex, jenis, file }) {
+    const ext = String(file.name).split(".").pop().toLowerCase();
+    if (!["pdf", "jpg", "jpeg", "png"].includes(ext)) throw new Error("Jenis berkas harus PDF, JPG, atau PNG.");
+    if (file.size > 5 * 1024 * 1024) throw new Error("Ukuran berkas lebih dari 5 MB. Pilih berkas yang lebih kecil.");
+    const path = `petugas/${petugasId}/${jenis.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const up = await storage.upload(path, file);
+    if (up.error)
+      throw new Error(/row-level security|unauthorized/i.test(up.error.message) ? "Belum diizinkan mengunggah. Jalankan supabase/11-unggah-petugas.sql di Supabase." : "Unggah gagal: " + up.error.message);
+    const url = storage.getPublicUrl(path).data.publicUrl;
+    const kini = await root.Sheetson.getRow("Verifikasi_Berkas", rowIndex);
+    const ubah = { [jenis.kolom]: url, statusBerkas: root.Sheetson.statusBerkasDari({ ...kini, [jenis.kolom]: url }) };
+    await root.Sheetson.patchRow("Verifikasi_Berkas", rowIndex, ubah);
+    return ubah;
+  }
+
+  root.DataDiri = { KOLOM, perubahan, cari, simpan, unggahBerkas };
 })(typeof window !== "undefined" ? window : globalThis);

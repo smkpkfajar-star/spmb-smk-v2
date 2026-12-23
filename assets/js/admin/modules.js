@@ -786,6 +786,47 @@
               },
             },
             {
+              label: "Unggah berkas",
+              run: async (r, page) => {
+                AdminUI.openInfo({
+                  title: "Unggah berkas",
+                  subtitle: `${r.namaLengkap || ""} · ${r.noPendaftaran || ""}`,
+                  html: `<p class="text-[14px] text-ink-600">PDF, JPG, atau PNG, maks. 5 MB. Berkas langsung terunggah setelah dipilih dan menggantikan yang lama.</p>
+                    <ul class="mt-3 divide-y divide-hairline border-t border-hairline">${Sheetson.JENIS_BERKAS.map((j) => `<li class="py-3"><label class="block text-[14.5px] font-medium">${esc(j.label)}<span data-ada="${j.id}" class="ml-2 text-[13px] font-normal text-ink-500">${Sheetson.daftarBerkas(r).some((b) => b.id === j.id && b.url) ? "Sudah ada" : "Belum ada"}</span><input type="file" data-jenis="${j.id}" accept=".pdf,.jpg,.jpeg,.png" class="mt-1.5 block w-full text-[13.5px] font-normal" /></label></li>`).join("")}</ul>
+                    <p data-info role="status" class="mt-3 text-[14px] font-medium"></p>`,
+                });
+                const ov = [...document.querySelectorAll("[data-admin-overlay]")].pop();
+                const info = ov.querySelector("[data-info]");
+                const pilihan = ov.querySelectorAll("[data-jenis]");
+                pilihan.forEach((input) =>
+                  input.addEventListener("change", async () => {
+                    const file = input.files[0];
+                    if (!file) return;
+                    const jenis = Sheetson.JENIS_BERKAS.find((j) => j.id === input.dataset.jenis);
+                    // satu per satu, agar status berkas tidak saling menimpa
+                    pilihan.forEach((p) => (p.disabled = true));
+                    info.className = "mt-3 text-[14px] font-medium text-ink-600";
+                    info.textContent = `Mengunggah ${jenis.label}…`;
+                    try {
+                      const klien = AdminAuth.getClient();
+                      const ubah = await DataDiri.unggahBerkas({ storage: klien.storage.from(APP_CONFIG.supabase.bucketName), petugasId: profile.id, rowIndex: r.rowIndex, jenis, file });
+                      Object.assign(r, ubah);
+                      AdminAuth.catat({ aksi: "Unggah berkas pendaftar", modul: "Verifikasi", sasaran: `${r.namaLengkap || ""} · ${r.noPendaftaran || ""}`, detail: { keterangan: jenis.label } });
+                      page.rerender();
+                      ov.querySelector(`[data-ada="${jenis.id}"]`).textContent = "Sudah ada";
+                      info.className = "mt-3 text-[14px] font-medium text-ok-700";
+                      info.textContent = `${jenis.label} berhasil diunggah.`;
+                    } catch (e) {
+                      info.className = "mt-3 text-[14px] font-medium text-red-700";
+                      info.textContent = e.message || "Gagal mengunggah. Coba lagi.";
+                    }
+                    input.value = "";
+                    pilihan.forEach((p) => (p.disabled = false));
+                  })
+                );
+              },
+            },
+            {
               label: "Chat ortu",
               show: (r) => !!toWa(r.waOrtu) && r.statusPendaftaran !== "Mengundurkan Diri",
               run: async (r, page) => {
