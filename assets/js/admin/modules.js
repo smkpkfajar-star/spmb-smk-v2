@@ -755,6 +755,37 @@
           },
           actions: [
             {
+              label: "Ubah data",
+              run: async (r, page) => {
+                try {
+                  const diri = DataDiri.cari(await Sheetson.getRows("Data_Pendaftar", { fresh: true }), r);
+                  if (!diri) throw new Error("Data diri pendaftar ini tidak ditemukan di Data_Pendaftar.");
+                  // NISN di sheet bisa kehilangan nol di depan
+                  const lama = { ...diri, nisn: String(diri.nisn ?? "").padStart(10, "0") };
+                  AdminUI.openDialog({
+                    title: `Ubah data: ${r.namaLengkap || r.noPendaftaran}`,
+                    subtitle: r.noPendaftaran,
+                    fields: DataDiri.KOLOM.map((f) => (f.name === "nisn" ? { ...f, help: "Mengganti NISN juga mengganti login siswa. Password tetap." } : f)),
+                    values: lama,
+                    onSave: async (after) => {
+                      const ubah = DataDiri.perubahan(lama, after);
+                      if (!Object.keys(ubah).length) return;
+                      await DataDiri.simpan(diri, ubah, async (a, b) => {
+                        const { error } = await AdminAuth.getClient().rpc("ganti_nisn", { p_lama: a, p_baru: b });
+                        if (error) throw new Error(error.code === "PGRST202" ? "Jalankan dulu supabase/10-ganti-nisn.sql di Supabase." : error.message);
+                      });
+                      for (const k of ["namaLengkap", "nisn", "waOrtu"]) if (ubah[k]) r[k] = ubah[k];
+                      AdminAuth.catat({ aksi: "Ubah data pendaftar", modul: "Verifikasi", sasaran: `${r.namaLengkap || ""} · ${r.noPendaftaran || ""}`, detail: { perubahan: AdminUI.ringkasPerubahan(lama, ubah, Object.fromEntries(DataDiri.KOLOM.map((f) => [f.name, f.label]))) } });
+                      page.rerender();
+                      AdminUI.toast("Data tersimpan.");
+                    },
+                  });
+                } catch (e) {
+                  AdminUI.toast(e.message || "Gagal membuka data.", "error");
+                }
+              },
+            },
+            {
               label: "Chat ortu",
               show: (r) => !!toWa(r.waOrtu) && r.statusPendaftaran !== "Mengundurkan Diri",
               run: async (r, page) => {
