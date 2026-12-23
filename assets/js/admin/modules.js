@@ -113,6 +113,7 @@
           </div>
           <div id="newSlot"></div>
           <div id="dobelSlot"></div>
+          <div id="tugasSlot"></div>
           <div id="dashStats" class="mt-6"><div class="grid grid-cols-2 gap-4 sm:grid-cols-5" aria-hidden="true"><div class="skeleton h-16"></div><div class="skeleton h-16"></div><div class="skeleton h-16"></div><div class="skeleton h-16"></div><div class="skeleton h-16"></div></div></div>
 
           <div class="mt-8 grid gap-6 xl:grid-cols-[1fr_360px]">
@@ -150,6 +151,7 @@
             { label: "sudah tes fisik", value: fisik.filter((r) => val(r.statusTesFisik, "Belum Tes") !== "Belum Tes").length, tone: "ok" },
           ]);
           renderDobel(daftar);
+          renderTugas();
           const status = new Map(verif.map((r) => [r.noPendaftaran, r.statusPendaftaran]));
           const recent = [...daftar].sort((a, b) => AdminUI.waktuKey(b.createdAt) - AdminUI.waktuKey(a.createdAt)).slice(0, 10);
           $t.innerHTML = recent.length
@@ -166,6 +168,20 @@
                   )
                   .join("")}</tbody></table></div>`
             : `<div class="rounded-lg border border-dashed border-hairline p-10 text-center text-[15px] text-ink-500">Belum ada pendaftar.</div>`;
+        }
+        // "Perlu ditindak": hitungan cepat sesuai peran, tiap kartu membuka modulnya
+        function renderTugas() {
+          const $g = document.getElementById("tugasSlot");
+          const daftarTugas = root.Tugas ? root.Tugas.hitung(data, profile.role).filter((t) => t.jumlah > 0) : [];
+          if (!daftarTugas.length) { $g.innerHTML = ""; return; }
+          const warna = { wait: "text-amber-700", info: "text-sky-700", ok: "text-green-700" };
+          $g.innerHTML = `<section class="mt-6" aria-labelledby="tugasJudul">
+            <h2 id="tugasJudul" class="text-[15px] font-semibold">Perlu ditindak</h2>
+            <div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">${daftarTugas
+              .map((t) => `<a href="${esc(t.href)}" class="group flex items-center justify-between gap-3 rounded-lg border border-hairline bg-white px-4 py-3 hover:bg-brand-50">
+                <span class="text-[14.5px]">${esc(t.label)}</span>
+                <span class="text-[22px] font-semibold ${warna[t.nada] || ""}">${t.jumlah}</span></a>`)
+              .join("")}</div></section>`;
         }
         // klik baris baru → warnanya jadi sama seperti yang lain
         document.getElementById("terbaru").addEventListener("click", (e) => {
