@@ -261,6 +261,7 @@
     if (!row) {
       $("homeBody").innerHTML = `<p class="border border-hairline bg-white p-4 text-[15px] text-ink-600">Data pendaftaranmu belum terbaca. Tunggu beberapa menit lalu muat ulang. Kalau tetap tidak muncul, hubungi panitia.</p>`;
       $("uploadBox").classList.add("hidden");
+      $("diriBox").classList.add("hidden");
       $("undurBox").classList.add("hidden");
       return;
     }
@@ -323,6 +324,7 @@
     $("uploadBox").dataset.row = row.rowIndex;
     $("uploadBox")._row = row;
     isiDaftarBerkas(row, user);
+    isiDataDiri(diriRow, row, user);
     if (uangRow && root.Pembayaran) uangRow._dibuka = root.Pembayaran.transferDibuka(row.statusPendaftaran);
     isiBayar(uangRow, user, sudahMundur);
     sorotTindakan(tindakanBerikut(row, uangRow), !senyap);
@@ -480,6 +482,49 @@
       tombol.disabled = false;
       tombol.textContent = "Coba lagi";
     }
+  }
+
+  const bolehUbahDiri = (row) => /^(|-|Pending)$/i.test(String(row.statusPendaftaran || "").trim());
+  function isiDataDiri(diri, row, user) {
+    const box = $("diriBox");
+    box.classList.toggle("hidden", !diri || !bolehUbahDiri(row));
+    // Form yang sedang dibuka tidak ditimpa pembaruan otomatis
+    if (!diri || box.open) return;
+    const kelas = "w-full rounded-lg border border-line/50 bg-white px-4 py-3 text-base focus:border-ink-900 focus:outline-none";
+    $("diriIsi").innerHTML = root.DataDiri.KOLOM.filter((f) => f.name !== "nisn")
+      .map((f) => {
+        const id = `diri-${f.name}`;
+        const v = diri[f.name] === "-" ? "" : String(diri[f.name] ?? "");
+        const input =
+          f.type === "select"
+            ? `<select id="${id}" name="${f.name}" class="${kelas}">${[...new Set([v, ...f.options])].map((o) => `<option value="${esc(o)}"${o === v ? " selected" : ""}>${esc(o || "-")}</option>`).join("")}</select>`
+            : f.type === "textarea"
+              ? `<textarea id="${id}" name="${f.name}" rows="3" class="${kelas}">${esc(v)}</textarea>`
+              : `<input id="${id}" name="${f.name}" type="text" value="${esc(v)}" class="${kelas}" />`;
+        return `<div><label for="${id}" class="mb-1.5 block text-[14px] font-medium">${esc(f.label)}</label>${input}${f.help ? `<p class="mt-1 text-[13px] text-ink-500">${esc(f.help)}</p>` : ""}</div>`;
+      })
+      .join("");
+    $("diriMsg").className = "hidden";
+    $("diriForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const tombol = form.querySelector("button[type=submit]");
+      tombol.disabled = true;
+      try {
+        const ubah = root.DataDiri.perubahan(diri, Object.fromEntries(new FormData(form)));
+        if (Object.keys(ubah).length) {
+          // status bisa sudah berubah sejak halaman dibuka
+          const kini = findMyRow(await root.Sheetson.getRows(SHEET, { fresh: true }), nisnFromEmail(user.email));
+          if (!kini || !bolehUbahDiri(kini)) throw new Error("Pendaftaranmu sudah diproses panitia, data tidak bisa diubah sendiri. Hubungi panitia.");
+          await root.DataDiri.simpan(diri, ubah);
+          await loadHome(user, true);
+        }
+        msg($("diriMsg"), "✓ Data tersimpan.", true);
+      } catch (err) {
+        msg($("diriMsg"), err.message || "Gagal menyimpan. Coba lagi.", false);
+      }
+      tombol.disabled = false;
+    };
   }
 
   // Satu baris per jenis berkas: nama/tautan + tombol Unggah/Ganti (foto kamera atau pilih file)
