@@ -570,16 +570,6 @@
           const teks = lama ? "1 berkas" : `${Sheetson.JUMLAH_WAJIB - Sheetson.kurangBerkas(row).length}/${Sheetson.JUMLAH_WAJIB}`;
           return `<button type="button" data-berkas-row="${esc(row.rowIndex)}" class="rounded-full px-3 py-1 text-[13.5px] font-semibold text-brand-700 shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">Berkas ${teks}</button>`;
         };
-        // Satu kolom per jenis berkas (geser ke samping): tombol "Lihat" membuka pop-up langsung di berkas itu
-        const kolomJenis = (label, ids) => ({
-          label,
-          render: (row) => {
-            const b = Sheetson.daftarBerkas(row).find((x) => ids.includes(x.id) && x.url);
-            if (!b) return `<span class="text-ink-500">Belum</span>`;
-            petaBerkas.set(String(row.rowIndex), row);
-            return `<button type="button" data-berkas-row="${esc(row.rowIndex)}" data-berkas-id="${esc(b.id)}" class="rounded-full px-3 py-1 text-[13.5px] font-semibold text-brand-700 shadow-[inset_0_0_0_1px_rgb(var(--garis-tombol))] hover:bg-sand">${b.id === "skl" ? "Lihat SKL" : "Lihat"}</button>`;
-          },
-        });
         // Pop-up berkas: tiap jenis punya Lihat dan Unduh
         const unduhUrl = (b) => {
           const ext = (b.url.split("?")[0].match(/\.(pdf|jpe?g|png)$/i) || [".pdf"])[0].toLowerCase();
@@ -694,19 +684,18 @@
           filter: { field: "statusPendaftaran", label: "Status pendaftaran", options: ["Pending", "Diverifikasi", "Diterima", "Ditolak", "Mengundurkan Diri"], labels: { "Mengundurkan Diri": "Mundur" } },
           saring: [
             saringLengkap("verifikasi"),
-            { id: "siswa", label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar"), options: ["Belum Terdaftar", "Terdaftar"] },
             { id: "berkas", label: "Status berkas", get: (r) => AdminUI.isi(r.statusBerkas, "Belum diisi"), options: ["Belum Unggah", "Sebagian Unggah", "Sudah Unggah", "Gagal Unggah", "Berkas Terverifikasi", "Berkas Ditolak"] },
+            { id: "siswa", label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar"), options: ["Belum Terdaftar", "Terdaftar"] },
             { id: "catatan", label: "Catatan", get: (r) => (AdminUI.isi(r.catatanAdmin, "") ? "Ada catatan" : "Tanpa catatan"), options: ["Ada catatan", "Tanpa catatan"] },
             { id: "wa", label: "Chat ortu", get: (r) => (AdminUI.isi(r.tglFollowUpWa, "") ? "Sudah dihubungi" : "Belum dihubungi"), options: ["Belum dihubungi", "Sudah dihubungi"] },
           ],
           columns: [
             { label: "Siswa", sortKey: "namaLengkap", render: (r) => `${titikKelengkapan(r, "verifikasi")}<b>${esc(r.namaLengkap || "-")}</b><br><span class="font-mono text-[12.5px] text-ink-500">${esc(r.noPendaftaran || "")}<br>NISN ${esc(AdminUI.nisnTampil(r))}</span>` },
             { label: "Jurusan", sortKey: "jurusan1", render: (r) => esc(r.jurusan1 || "-") + (r.jurusan2 && r.jurusan2 !== "-" ? `<br><span class="text-[13px] text-ink-500">Cadangan: ${esc(r.jurusan2)}</span>` : "") },
-            { label: "Status verifikasi", sortKey: "statusPendaftaran", render: (r) => AdminUI.badge(r.statusPendaftaran || "Pending") + (r.statusPendaftaran === "Diterima" ? `<span class="mt-0.5 block text-[12px] font-medium text-ink-500">Tahap akhir</span>` : "") },
-            { label: "Semua berkas", render: links },
+            { label: "Status berkas", sortKey: "statusBerkas", render: (r) => AdminUI.badge(r.statusBerkas) },
+            { label: "Status pendaftaran", sortKey: "statusPendaftaran", render: (r) => AdminUI.badge(r.statusPendaftaran || "Pending") + (r.statusPendaftaran === "Diterima" ? `<span class="mt-0.5 block text-[12px] font-medium text-ink-500">Tahap akhir</span>` : "") },
             { label: "Status siswa", sortKey: "_resmi", render: (r) => AdminUI.badge(AdminUI.isi(r._resmi, "Belum Terdaftar")) },
-            kolomJenis("Ijazah / SKL", ["ijazah", "skl"]),
-            ...Sheetson.JENIS_BERKAS.filter((j) => j.wajib).map((j) => kolomJenis(j.label, [j.id])),
+            { label: "Berkas", render: links },
             {
               label: "Catatan",
               wrap: true,
@@ -717,12 +706,11 @@
                 return (c.catatan ? `<span class="block">${esc(c.catatan)}</span>` : "") + m + wa || `<span class="text-ink-500">-</span>`;
               },
             },
-            { label: "Status berkas", sortKey: "statusBerkas", render: (r) => AdminUI.badge(r.statusBerkas) },
           ],
           ekspor: [
             { label: "Jurusan cadangan", get: (r) => r.jurusan2 },
-            { label: "Status verifikasi", get: (r) => AdminUI.isi(r.statusPendaftaran, "Pending") },
             { label: "Status berkas", get: (r) => r.statusBerkas },
+            { label: "Status pendaftaran", get: (r) => AdminUI.isi(r.statusPendaftaran, "Pending") },
             { label: "Status siswa", get: (r) => AdminUI.isi(r._resmi, "Belum Terdaftar") },
             { label: "Catatan", get: (r) => r.catatanAdmin },
             { label: "Ortu dihubungi (WA)", get: (r) => r.tglFollowUpWa },
